@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
-import 'screens/home_screen.dart';
 
-void main() => runApp(MyApp());
+import 'screens/home/home_screen.dart';
+import 'theme/app_theme.dart';
+
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
-  // This widget is the root of your application.
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Autómatas',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-      ),
-      home: HomePage(),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      home: const HomePage(),
     );
   }
 }

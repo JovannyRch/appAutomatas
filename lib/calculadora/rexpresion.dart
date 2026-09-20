@@ -1,36 +1,29 @@
-import 'conversionAutomatas.dart';
+import 'conversion_automatas.dart';
 
 class Expresion {
   String infija;
-  String postfija;
+  late String postfija;
   List<String> operadores;
   Map precedencia;
   List<String> alfabeto = [];
-  Map automatasBase = Map();
-  Automata thompson;
-  Automata nfa;
-  Automata dfa;
-  Automata dfaMin;
-  Automata dfaMinSinVacio;
-  Expresion({this.infija, this.operadores, this.precedencia}) {
-    this.postfija = this.getPostfix();
-    this.alfabeto.sort();
+  late Automata thompson;
+  late Automata nfa;
+  late Automata dfa;
+  late Automata dfaMin;
+  late Automata dfaMinSinVacio;
+  Expresion({required this.infija, required this.operadores, required this.precedencia}) {
+    postfija = getPostfix();
+    alfabeto.sort();
 
-    this.thompson = this.evaluar(this.postfija);
+    thompson = evaluar(postfija);
 
-    this.nfa = Automata.thompsonToNFA(thompson);
-    /*  print("NFA");
-    this.nfa.printAutomata(); */
+    nfa = Automata.thompsonToNFA(thompson);
 
-    this.dfa = Automata.convertirDFA(this.nfa);
-    this.dfaMin = Automata.minimizar(this.dfa);
-    //this.dfaMin.printAutomata();
-    this.dfaMinSinVacio = Automata.eliminarEstadoVacio(this.dfaMin);
-    this.dfaMinSinVacio =
-        Automata.renombrarChidoLosEstados(this.dfaMinSinVacio);
-
-    //this.dfaMinSinVacio.printAutomata();
-    this.nfa.printAutomata();
+    dfa = Automata.convertirDFA(nfa);
+    dfaMin = Automata.minimizar(dfa);
+    dfaMinSinVacio = Automata.eliminarEstadoVacio(dfaMin);
+    dfaMinSinVacio =
+        Automata.renombrarChidoLosEstados(dfaMinSinVacio);
   }
 
   Automata construirBase(String letra) {
@@ -49,14 +42,14 @@ class Expresion {
     return resultado;
   }
 
-  Automata evaluar(expresion) {
+  Automata evaluar(String expresion) {
     List<Automata> pila = [];
     for (int i = 0; i < expresion.length; i++) {
       String car = expresion[i];
-      if (operadores.indexOf(car) >= 0) {
+      if (operadores.contains(car)) {
         // Evaluar
         Automata a = pila.removeLast();
-        if (["+", "."].indexOf(car) >= 0) {
+        if (["+", "."].contains(car)) {
           Automata b = pila.removeLast();
           switch (car) {
             case "+":
@@ -74,13 +67,13 @@ class Expresion {
           pila.add(a);
         }
       } else {
-        pila.add(this.construirBase(car));
+        pila.add(construirBase(car));
       }
     }
     return pila.removeLast();
   }
 
-  getPostfix() {
+  String getPostfix() {
     List<String> opStack = [];
     List<String> postfixList = [];
     String postfix = "";
@@ -100,7 +93,7 @@ class Expresion {
           topToken = opStack.removeLast();
         }
       } else {
-        while (opStack.length != 0 &&
+        while (opStack.isNotEmpty &&
             (precedencia[opStack.last] >= precedencia[caracter])) {
           postfixList.add(opStack.removeLast());
         }
@@ -108,7 +101,7 @@ class Expresion {
       }
     }
 
-    while (opStack.length > 0) {
+    while (opStack.isNotEmpty) {
       postfixList.add(opStack.removeLast());
     }
 
@@ -118,13 +111,13 @@ class Expresion {
   }
 
   bool validarCadena(String cadena) {
-    String qActual = this.dfaMinSinVacio.initialState;
+    String qActual = dfaMinSinVacio.initialState;
     int i = 0;
     while (i < cadena.length) {
       String letraActual = cadena[i];
-      if (!this.dfaMinSinVacio.alphabet.contains(letraActual)) return false;
+      if (!dfaMinSinVacio.alphabet.contains(letraActual)) return false;
       bool isNext = false;
-      for (Transicion t in this.dfaMinSinVacio.transitions) {
+      for (Transicion t in dfaMinSinVacio.transitions) {
         if (letraActual == t.leter && t.qinput == qActual) {
           qActual = t.qouput[0];
           isNext = true;
@@ -134,7 +127,7 @@ class Expresion {
       if (!isNext) return false;
       i++;
     }
-    return this.dfaMinSinVacio.finalStates.contains(qActual);
+    return dfaMinSinVacio.finalStates.contains(qActual);
   }
 
   // (a)b => (a).b

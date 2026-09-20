@@ -1,12 +1,8 @@
 class Automata {
-  List<String> states = [];
-  List<String> alphabet = [];
-  List<String> finalStates = [];
-  String initialState = '';
-  Automata nfa;
-  Automata thompson;
-  Automata afd;
-  Automata afdreducido;
+  List<String> states;
+  List<String> alphabet;
+  List<String> finalStates;
+  String initialState;
   static int contadorAutomatas = 0;
   static int nextState() {
     contadorAutomatas++;
@@ -54,7 +50,6 @@ class Automata {
     int i = 0;
     while (i < nuevosEstados.length) {
       List<String> q = nuevosEstados[i];
-      print(nuevosEstados);
       for (String letra in a.alphabet) {
         List<String> qOutput = a.busqueda(q, letra);
         qOutput.sort();
@@ -83,12 +78,6 @@ class Automata {
         alphabet: a.alphabet,
         initialState: inicial,
         transitions: nuevasTransiciones);
-
-    /*  a.afdreducido = a.afd.renombrar(a.afd);
-    a.afdreducido.printAutomata();
-    a.afdreducido.eliminarEstadosRepetidos();
-    afdreducido.printAutomata();
-    return afdreducido; */
   }
 
   static Automata eliminarEstadoVacio(Automata a) {
@@ -96,14 +85,13 @@ class Automata {
       if (!a.finalStates.contains(q)) {
         int coincidencias = 0;
         for (String letra in a.alphabet) {
-          Transicion t = a.getTrasiciones(q, letra);
-          if (t.qouput.length == 1 && t.qouput[0] == q) {
+          Transicion? t = a.getTrasiciones(q, letra);
+          if (t != null && t.qouput.length == 1 && t.qouput[0] == q) {
             coincidencias++;
           }
         }
         //Eliminar el estado vacio
         if (coincidencias == a.alphabet.length) {
-          print("$q es el estado vacio!!! tenemos que eliminarl :O");
           a.states.remove(q);
           for (var i = 0; i < a.transitions.length; i++) {
             Transicion taux = a.transitions[i];
@@ -138,10 +126,10 @@ class Automata {
     for (Transicion t in a.transitions) {
       List<String> qOutput = [];
       for (String qO in t.qouput) {
-        qOutput.add("q" + a.states.indexOf(qO).toString());
+        qOutput.add("q${a.states.indexOf(qO)}");
       }
       ts.add(Transicion(
-          qinput: "q" + a.states.indexOf(t.qinput).toString(),
+          qinput: "q${a.states.indexOf(t.qinput)}",
           leter: t.leter,
           qouput: qOutput));
     }
@@ -153,21 +141,21 @@ class Automata {
         transitions: ts);
   }
 
-  eliminarEstadosRepetidos() {
+  void eliminarEstadosRepetidos() {
     //Empezar a checar todas las transiciones
     int i = 0;
-    while (i < this.states.length - 1) {
-      String qActual = this.states[i];
-      for (var j = i + 1; j < this.states.length; j++) {
-        String qComparar = this.states[j];
-        if (this.finalStates.contains(qActual) &&
-                this.finalStates.contains(qComparar) ||
-            !this.finalStates.contains(qActual) &&
-                !this.finalStates.contains(qComparar)) {
+    while (i < states.length - 1) {
+      String qActual = states[i];
+      for (var j = i + 1; j < states.length; j++) {
+        String qComparar = states[j];
+        if (finalStates.contains(qActual) &&
+                finalStates.contains(qComparar) ||
+            !finalStates.contains(qActual) &&
+                !finalStates.contains(qComparar)) {
           int numeroCoincidencias = 0;
-          for (String letra in this.alphabet) {
-            Transicion tQActual = this.getTrasiciones(qActual, letra);
-            Transicion tQComparar = this.getTrasiciones(qComparar, letra);
+          for (String letra in alphabet) {
+            Transicion? tQActual = getTrasiciones(qActual, letra);
+            Transicion? tQComparar = getTrasiciones(qComparar, letra);
 
             if (tQActual != null && tQComparar != null) {
               if (tQActual.qouput.toString() == tQComparar.qouput.toString()) {
@@ -176,29 +164,23 @@ class Automata {
             }
           }
 
-          if (numeroCoincidencias == this.alphabet.length) {
+          if (numeroCoincidencias == alphabet.length) {
             //Si se cumple esta condición se tiene que eliminar y renombrar el estado repetido
-            //print("$qActual y $qComparar son iguales");
-            this.states.remove(qComparar);
-            this.finalStates.remove(qComparar);
+            states.remove(qComparar);
+            finalStates.remove(qComparar);
             //Eliminar las transiciones de ese estado
 
-            for (var i = 0; i < this.transitions.length; i++) {
-              Transicion t = this.transitions[i];
-              //print("Esta t= $t");
-              //print("${t.qinput} == $qComparar");
+            for (var i = 0; i < transitions.length; i++) {
+              Transicion t = transitions[i];
               if (t.qinput == qComparar) {
-                //print("Tenemos que eliminarla");
-                this.transitions.removeAt(i);
+                transitions.removeAt(i);
                 i--;
               } else if (t.qouput.contains(qComparar)) {
                 int index = t.qouput.indexOf(qComparar);
-                //print("Quitando ${t.qouput}");
                 while (index != -1) {
                   t.qouput[index] = qActual;
                   index = t.qouput.indexOf(qComparar);
                 }
-                //print("Quedó así ${t.qouput}");
               }
             }
             i = -1;
@@ -209,23 +191,13 @@ class Automata {
     }
   }
 
-  Transicion getTrasiciones(String q, String letra) {
-    for (Transicion t in this.transitions) {
+  Transicion? getTrasiciones(String q, String letra) {
+    for (Transicion t in transitions) {
       if (t.qinput == q && t.leter == letra) {
         return t;
       }
     }
     return null;
-  }
-
-  void printAutomata() {
-    print("Q = $states");
-    print("QF = $finalStates");
-    print("QS = $initialState");
-    print("A = $alphabet");
-    for (var t in this.transitions) {
-      print(t.toString());
-    }
   }
 
   //Clausura Epsilon
@@ -236,16 +208,14 @@ class Automata {
     List<String> busquedaHistorial = [];
     busqueda.add(q);
     busquedaHistorial.add(q);
-    //print("Estado $q");
-    //print("TS: $ts");
 
-    while (busqueda.length > 0) {
+    while (busqueda.isNotEmpty) {
       String qBuscando = busqueda[0];
 
       for (Transicion t in ts) {
         if (t.qinput == qBuscando &&
             t.leter == "" &&
-            qs.indexOf(t.qouput.toString()) == -1) {
+            !qs.contains(t.qouput.toString())) {
           if (!busquedaHistorial.contains(t.qouput.toString())) {
             qs.addAll(t.qouput);
             busqueda.addAll(t.qouput);
@@ -257,38 +227,35 @@ class Automata {
     }
 
     qs.sort();
-    //print("Resultado $qs");
     return qs;
   }
 
   static Automata thompsonToNFA(Automata thompson) {
     List<String> ep1 = [];
-    Map<String, int> mapEstados = new Map();
+    Map<String, int> mapEstados = {};
     List<String> finales = [];
     List<Transicion> ts = [];
     for (String q in thompson.states) {
       ep1 = thompson.epsilonClosure(q, thompson.transitions);
-      if (finales.indexOf(thompson.finalStates[0]) == -1 &&
+      if (!finales.contains(thompson.finalStates[0]) &&
           ep1.contains(thompson.finalStates[0])) {
         finales.add(q);
       }
       for (String letra in thompson.alphabet) {
         List<String> alcanzables =
             thompson.alcanzables(ep1, thompson.transitions, letra);
-        //print("Alcanzables $alcanzables");
         List<String> ep2 = [];
         for (String q in alcanzables) {
           List<String> epCs = thompson.epsilonClosure(q, thompson.transitions);
-          print(epCs);
           for (var q2 in epCs) {
-            if (ep2.indexOf(q2) == -1) ep2.add(q2);
+            if (!ep2.contains(q2)) ep2.add(q2);
           }
         }
-        if (mapEstados[ep2.toString()] == null)
+        if (mapEstados[ep2.toString()] == null) {
           mapEstados[ep2.toString()] = Automata.nextState();
+        }
 
-        if (ep2.length > 0) {
-          //print("($q,$letra) = ${ep2.toString()}");
+        if (ep2.isNotEmpty) {
           ts.add(Transicion(
             qinput: q,
             leter: letra,
@@ -298,7 +265,7 @@ class Automata {
       }
     }
 
-    return new Automata(
+    return Automata(
         states: thompson.states,
         alphabet: thompson.alphabet,
         finalStates: finales,
@@ -310,11 +277,8 @@ class Automata {
   List<String> alcanzables(
       List<String> lista, List<Transicion> ts, String letra) {
     List<String> qs = [];
-    /*  print("lista $lista");
-    print("letra $letra"); */
     for (String q in lista) {
       for (Transicion t in ts) {
-        //print(t);
         if (t.qinput == q && t.leter == letra) {
           qs.addAll(t.qouput);
         }
@@ -327,10 +291,10 @@ class Automata {
   @override
   String toString() {
     String ts = "( ";
-    for (var t in this.transitions) {
-      ts = ts + t.toString() + ", ";
+    for (var t in transitions) {
+      ts = "$ts$t, ";
     }
-    ts = ts + " )";
+    ts = "$ts )";
     return "Q = $states"
         "QF = $finalStates"
         "QS = $initialState"
@@ -339,13 +303,13 @@ class Automata {
   }
 
   Automata(
-      {this.states,
-      this.alphabet,
-      this.finalStates,
-      this.initialState,
-      this.transitions});
+      {required this.states,
+      required this.alphabet,
+      required this.finalStates,
+      required this.initialState,
+      required this.transitions});
 
-  static minimizar(Automata a) {
+  static Automata minimizar(Automata a) {
     Automata aMinimizado = Automata.renombrar(a);
     aMinimizado.eliminarEstadosRepetidos();
     return aMinimizado;
@@ -368,10 +332,10 @@ class Automata {
       List<List<String>> siguientes = ts.map((f) => f.qouput).toList();
 
       for (List<String> s in siguientes) {
-        if (estados.indexOf(s.toString()) == -1) {
+        if (!estados.contains(s.toString())) {
           estados.add(s.toString());
         }
-        if (porRecorrer.indexOf(s.toString()) == -1) {
+        if (!porRecorrer.contains(s.toString())) {
           porRecorrer.add(s.toString());
         }
       }
@@ -394,7 +358,7 @@ class Automata {
       }
     }
 
-    Automata resultado = new Automata(
+    Automata resultado = Automata(
         transitions: tsRenombradas,
         states: estadosRenombrados,
         finalStates: finalesRenombrados,
@@ -417,24 +381,24 @@ class Automata {
   List<String> busqueda(List<String> estados, String leter) {
     List<String> resultado = [];
     for (String q in estados) {
-      for (Transicion t in this.transitions) {
+      for (Transicion t in transitions) {
         if (t.qinput == q && t.leter == leter) {
           resultado.addAll(t.qouput);
         }
       }
     }
 
-    if (resultado.length > 0) {
+    if (resultado.isNotEmpty) {
       resultado = resultado.toSet().toList();
       resultado.sort();
     }
     return resultado;
   }
 
-  static formatBin(int size, int bin) {
+  static String formatBin(int size, int bin) {
     String binString = bin.toString();
     while (binString.length < size) {
-      binString = '0' + binString;
+      binString = '0$binString';
     }
 
     return binString;
@@ -453,92 +417,92 @@ class Automata {
   //RE
   void or(Automata a) {
     String e0 = Automata.nextState().toString();
-    String e01 = this.initialState;
+    String e01 = initialState;
     String e02 = a.initialState;
-    List<String> ef1 = this.finalStates;
+    List<String> ef1 = finalStates;
     List<String> ef2 = a.finalStates;
     String ef0 = Automata.nextState().toString();
 
-    this.states.add(e0);
-    this.states.add(ef0);
-    this.joinElementos(a);
+    states.add(e0);
+    states.add(ef0);
+    joinElementos(a);
 
-    this.transitions.add(Transicion(qinput: e0, leter: "", qouput: [e01]));
-    this.transitions.add(Transicion(qinput: e0, leter: "", qouput: [e02]));
-    this.transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [ef0]));
-    this.transitions.add(Transicion(qinput: ef2[0], leter: "", qouput: [ef0]));
-    this.initialState = e0;
-    this.finalStates = [ef0];
+    transitions.add(Transicion(qinput: e0, leter: "", qouput: [e01]));
+    transitions.add(Transicion(qinput: e0, leter: "", qouput: [e02]));
+    transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [ef0]));
+    transitions.add(Transicion(qinput: ef2[0], leter: "", qouput: [ef0]));
+    initialState = e0;
+    finalStates = [ef0];
   }
 
   void and(Automata a) {
-    String e01 = this.initialState;
+    String e01 = initialState;
     String e02 = a.initialState;
-    List<String> ef1 = this.finalStates;
+    List<String> ef1 = finalStates;
     List<String> ef2 = a.finalStates;
 
-    this.transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [e02]));
-    this.joinElementos(a);
-    this.finalStates = ef2;
-    this.initialState = e01;
+    transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [e02]));
+    joinElementos(a);
+    finalStates = ef2;
+    initialState = e01;
   }
 
   void kleen() {
-    String e01 = this.initialState;
-    List<String> ef1 = this.finalStates;
+    String e01 = initialState;
+    List<String> ef1 = finalStates;
     String e0 = Automata.nextState().toString();
     String ef0 = Automata.nextState().toString();
 
-    this.states.add(e0);
-    this.states.add(ef0);
+    states.add(e0);
+    states.add(ef0);
 
-    this.transitions.add(Transicion(qinput: e0, leter: "", qouput: [e01]));
-    this.transitions.add(Transicion(qinput: e0, leter: "", qouput: [ef0]));
-    this.transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [e01]));
-    this.transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [ef0]));
+    transitions.add(Transicion(qinput: e0, leter: "", qouput: [e01]));
+    transitions.add(Transicion(qinput: e0, leter: "", qouput: [ef0]));
+    transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [e01]));
+    transitions.add(Transicion(qinput: ef1[0], leter: "", qouput: [ef0]));
 
-    this.finalStates = [ef0];
-    this.initialState = e0;
+    finalStates = [ef0];
+    initialState = e0;
   }
 
-  joinEstados(Automata a) {
+  void joinEstados(Automata a) {
     for (String e in a.states) {
-      if (this.states.indexOf(e) == -1) {
-        this.states.add(e);
+      if (!states.contains(e)) {
+        states.add(e);
       }
     }
   }
 
-  joinAlfabeto(Automata a) {
+  void joinAlfabeto(Automata a) {
     for (String c in a.alphabet) {
-      if (this.alphabet.indexOf(c) == -1) {
-        this.alphabet.add(c);
+      if (!alphabet.contains(c)) {
+        alphabet.add(c);
       }
     }
-    this.alphabet.sort();
+    alphabet.sort();
   }
 
-  joinTransiciones(Automata a) {
+  void joinTransiciones(Automata a) {
     for (Transicion t in a.transitions) {
-      if (this.transitions.indexOf(t) == -1) {
-        this.transitions.add(t);
+      if (!transitions.contains(t)) {
+        transitions.add(t);
       }
     }
   }
 
-  joinElementos(Automata a) {
-    this.joinTransiciones(a);
-    this.joinAlfabeto(a);
-    this.joinEstados(a);
+  void joinElementos(Automata a) {
+    joinTransiciones(a);
+    joinAlfabeto(a);
+    joinEstados(a);
   }
 }
 
 class Transicion {
-  String qinput = "";
-  List<String> qouput = [];
+  String qinput;
+  List<String> qouput;
   String leter;
 
-  Transicion({this.qinput, this.leter, this.qouput});
+  Transicion({required this.qinput, required this.leter, required this.qouput});
 
   @override
   String toString() {
