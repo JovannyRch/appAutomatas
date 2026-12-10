@@ -36,7 +36,7 @@ class AutomatonDiagram extends StatelessWidget {
       label: 'Diagrama del autómata con ${automata.states.length} estados',
       child: CustomPaint(
         size: layout.size,
-        painter: _DiagramPainter(
+        painter: AutomatonDiagramPainter(
           layout: layout,
           finalStates: automata.finalStates.toSet(),
           highlightedState: highlightedState,
@@ -76,8 +76,10 @@ class ZoomableAutomatonDiagram extends StatelessWidget {
   }
 }
 
-class _DiagramPainter extends CustomPainter {
-  _DiagramPainter({
+/// Paints a [DiagramLayout]. Public so the diagram can also be drawn off
+/// screen, e.g. into an image to share (see `diagram_export.dart`).
+class AutomatonDiagramPainter extends CustomPainter {
+  AutomatonDiagramPainter({
     required this.layout,
     required this.finalStates,
     this.highlightedState,
@@ -236,7 +238,7 @@ class _DiagramPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DiagramPainter old) =>
+  bool shouldRepaint(AutomatonDiagramPainter old) =>
       old.layout != layout ||
       old.highlightedState != highlightedState ||
       old.highlightedEdge != highlightedEdge ||

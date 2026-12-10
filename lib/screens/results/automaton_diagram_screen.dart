@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../calculadora/conversion_automatas.dart';
 import '../../widgets/automaton/automaton_diagram.dart';
+import '../../widgets/automaton/diagram_export.dart';
 import '../../widgets/background/app_background.dart';
 
 /// Full-screen, zoomable view of the automaton diagram.
@@ -35,6 +36,14 @@ class _AutomatonDiagramScreenState extends State<AutomatonDiagramScreen> {
       appBar: AppBar(
         title: Text(widget.title),
         actions: [
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: 'Compartir diagrama',
+              icon: const Icon(Icons.share),
+              onPressed: () => shareDiagram(context, widget.automata,
+                  titulo: widget.title),
+            ),
+          ),
           IconButton(
             tooltip: 'Restablecer zoom',
             icon: const Icon(Icons.center_focus_strong),

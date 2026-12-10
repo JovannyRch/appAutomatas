@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../calculadora/conversion_automatas.dart';
 import '../../models/automaton_view_model.dart';
 import '../../widgets/automaton/diagram_card.dart';
+import '../../widgets/automaton/diagram_export.dart';
 import '../../widgets/automaton/automaton_summary.dart';
 import '../../widgets/automaton/transition_table.dart';
 import '../../widgets/background/app_background.dart';
@@ -73,7 +75,12 @@ class AutomatonResultsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 16.0),
+                        _ShareMenu(
+                          automata: automata,
+                          titulo: viewModel.sourceExpression == null
+                              ? 'Autómata finito reducido'
+                              : 'ER: ${viewModel.sourceExpression}',
+                        ),
                       ],
                     ),
                     const SizedBox(height: 70.0),
@@ -132,3 +139,46 @@ class AutomatonResultsScreen extends StatelessWidget {
     );
   }
 }
+
+/// "Compartir" menu: diagram image (system share sheet) or the transition
+/// table copied as text.
+class _ShareMenu extends StatelessWidget {
+  const _ShareMenu({required this.automata, required this.titulo});
+
+  final Automata automata;
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<_ShareAction>(
+      tooltip: 'Compartir',
+      icon: const Icon(Icons.share, color: Colors.white),
+      onSelected: (action) {
+        switch (action) {
+          case _ShareAction.imagen:
+            shareDiagram(context, automata, titulo: titulo);
+          case _ShareAction.tabla:
+            copyTransitionTable(context, automata, titulo: titulo);
+        }
+      },
+      itemBuilder: (context) => const [
+        PopupMenuItem(
+          value: _ShareAction.imagen,
+          child: ListTile(
+            leading: Icon(Icons.image_outlined),
+            title: Text('Compartir diagrama'),
+          ),
+        ),
+        PopupMenuItem(
+          value: _ShareAction.tabla,
+          child: ListTile(
+            leading: Icon(Icons.content_copy),
+            title: Text('Copiar tabla de transiciones'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+enum _ShareAction { imagen, tabla }
