@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/automaton_view_model.dart';
 import '../../models/examples.dart';
 import '../../models/regex_history.dart';
+import '../../models/regex_validation.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/background/app_background.dart';
 import '../../widgets/layout/section_title.dart';
@@ -21,7 +22,8 @@ class RegexInputScreen extends StatefulWidget {
 
 class _RegexInputScreenState extends State<RegexInputScreen> {
   final _controller = TextEditingController();
-  String? _errorText;
+  /// The last validation error and the text it refers to.
+  (RegexError, String)? _error;
   RegexHistory? _history;
   List<String> _recientes = const [];
 
@@ -70,27 +72,34 @@ class _RegexInputScreenState extends State<RegexInputScreen> {
   }
 
   void _submit() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) {
-      setState(() => _errorText = 'Escribe una expresión regular');
-      return;
-    }
-
+    final text = _controller.text;
     try {
       final viewModel = AutomatonViewModel.fromRegex(text);
-      setState(() => _errorText = null);
-      _remember(text);
+      setState(() => _error = null);
+      _remember(viewModel.sourceExpression!);
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => AutomatonResultsScreen(viewModel: viewModel),
         ),
       );
+    } on RegexError catch (error) {
+      setState(() => _error = (error, text));
+      final pos = error.posicion;
+      if (pos != null) {
+        // Put the cursor on the offending character.
+        _controller.selection =
+            TextSelection(baseOffset: pos, extentOffset: pos + 1);
+      }
     } catch (_) {
-      setState(() {
-        _errorText =
-            'Expresión inválida. Revisa que los paréntesis estén balanceados.';
-      });
+      // The validator should catch everything the engine rejects; keep a
+      // generic fallback so a missed case never crashes the screen.
+      setState(() => _error = (
+            const RegexError(
+                'No se pudo convertir esta expresión. Revisa su escritura.',
+                null),
+            text,
+          ));
     }
   }
 
@@ -165,7 +174,8 @@ class _RegexInputScreenState extends State<RegexInputScreen> {
                       decoration: InputDecoration(
                         hintText: 'Escriba aquí la expresión regular',
                         hintStyle: const TextStyle(color: Colors.white70),
-                        errorText: _errorText,
+                        errorText: _error?.$1.mensaje,
+                        errorMaxLines: 3,
                         suffixIcon: IconButton(
                           icon: const Icon(Icons.help_outline, color: Colors.white),
                           onPressed: _showHelp,
@@ -180,7 +190,13 @@ class _RegexInputScreenState extends State<RegexInputScreen> {
                         ),
                       ),
                       onSubmitted: (_) => _submit(),
+                      onChanged: (_) {
+                        if (_error != null) setState(() => _error = null);
+                      },
                     ),
+                    if (_error case (final error, final texto)
+                        when error.posicion != null)
+                      _ErrorPointer(texto: texto, posicion: error.posicion!),
                     const SizedBox(height: 20.0),
                     SizedBox(
                       width: double.infinity,
@@ -306,6 +322,49 @@ class _ExampleTile extends StatelessWidget {
           style: const TextStyle(color: Colors.white70),
         ),
         trailing: const Icon(Icons.chevron_right, color: AppColors.orange),
+      ),
+    );
+  }
+}
+
+/// The expression as typed with the offending character highlighted, so
+/// the error message has a visible anchor.
+class _ErrorPointer extends StatelessWidget {
+  const _ErrorPointer({required this.texto, required this.posicion});
+
+  final String texto;
+  final int posicion;
+
+  @override
+  Widget build(BuildContext context) {
+    const base = TextStyle(
+      color: Colors.white,
+      fontSize: 20,
+      fontWeight: FontWeight.bold,
+      letterSpacing: 1.5,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Center(
+        child: Text.rich(
+          TextSpan(
+            style: base,
+            children: [
+              TextSpan(text: texto.substring(0, posicion)),
+              TextSpan(
+                text: texto[posicion],
+                style: const TextStyle(
+                  backgroundColor: Colors.redAccent,
+                  decoration: TextDecoration.underline,
+                  decorationColor: Colors.white,
+                ),
+              ),
+              TextSpan(text: texto.substring(posicion + 1)),
+            ],
+          ),
+          semanticsLabel: 'Error en el carácter ${posicion + 1}: '
+              '${texto[posicion]}',
+        ),
       ),
     );
   }

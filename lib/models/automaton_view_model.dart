@@ -1,6 +1,7 @@
 import '../calculadora/conversion_automatas.dart';
 import '../calculadora/rexpresion.dart';
 import 'conversion_step.dart';
+import 'regex_validation.dart';
 
 /// The infix regex operators/precedence table, hoisted out of the old
 /// `ResultsER` widget fields into one place shared by parsing and display.
@@ -64,12 +65,15 @@ class AutomatonViewModel {
   }
 
   /// Builds the view-model for a regular expression, running it through
-  /// [Expresion]'s Thompson -> NFA -> DFA -> minimized pipeline. Throws if
-  /// `rawExpression` is malformed (e.g. unbalanced parentheses) — callers
-  /// should catch this and show an inline error rather than navigating.
+  /// [Expresion]'s Thompson -> NFA -> DFA -> minimized pipeline.
+  /// Whitespace is ignored. Throws a [RegexError] (message + position) for
+  /// malformed input, before running the engine; callers show it inline
+  /// rather than navigating.
   factory AutomatonViewModel.fromRegex(String rawExpression) {
-    final formatted =
-        Expresion.formatExpresion(rawExpression, regexOperators);
+    final error = validarExpresion(rawExpression);
+    if (error != null) throw error;
+    final expression = normalizarExpresion(rawExpression);
+    final formatted = Expresion.formatExpresion(expression, regexOperators);
     final expresion = Expresion(
       infija: formatted,
       operadores: regexOperators,
@@ -77,7 +81,7 @@ class AutomatonViewModel {
     );
     return AutomatonViewModel(
       automata: expresion.dfaMinSinVacio,
-      sourceExpression: rawExpression,
+      sourceExpression: expression,
       steps: buildConversionSteps(
         thompson: expresion.thompson,
         nfa: expresion.nfa,
