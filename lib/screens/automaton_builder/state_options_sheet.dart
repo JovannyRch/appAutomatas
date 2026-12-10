@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 
 /// Bottom sheet for picking which states a transition-table cell points to
 /// (a cell can target more than one state, e.g. for a hand-built NFA).
@@ -30,7 +29,7 @@ Future<List<String>?> showStateOptionsSheet(
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
-                top: 20,
+                top: 0,
                 bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
               ),
               child: Column(
@@ -38,14 +37,18 @@ Future<List<String>?> showStateOptionsSheet(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Transición ($fromState, $letter)',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    'δ($fromState, ${letter.isEmpty ? 'ε' : letter})',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Elige los estados a los que lleva esta transición.',
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 8.0),
                   for (final q in estados)
                     SwitchListTile(
                       title: Text(q),
-                      activeThumbColor: AppColors.orange,
                       value: selected.contains(q),
                       onChanged: (value) {
                         setSheetState(() {
@@ -59,7 +62,6 @@ Future<List<String>?> showStateOptionsSheet(
                     ),
                   const SizedBox(height: 8.0),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: AppColors.orange),
                     onPressed: () => Navigator.pop(context, selected),
                     child: const Text('Guardar'),
                   ),

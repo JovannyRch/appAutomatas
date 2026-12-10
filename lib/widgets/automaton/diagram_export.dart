@@ -11,7 +11,7 @@ import 'automaton_diagram.dart';
 import 'diagram_layout.dart';
 
 /// Renders the full diagram (independent of any on-screen zoom) to a PNG
-/// with the app's background and an optional [titulo] header.
+/// on white with an optional [titulo] header.
 Future<Uint8List> renderDiagramPng(
   Automata automata, {
   String? titulo,
@@ -26,10 +26,10 @@ Future<Uint8List> renderDiagramPng(
       text: TextSpan(
         text: titulo,
         style: const TextStyle(
-          fontFamily: 'Source Sans Pro',
           fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
+          color: AppColors.ink,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -46,7 +46,7 @@ Future<Uint8List> renderDiagramPng(
   final canvas = Canvas(recorder)..scale(pixelRatio);
   canvas.drawRect(
     Rect.fromLTWH(0, 0, ancho, alto),
-    Paint()..color = AppColors.navyDark,
+    Paint()..color = AppColors.canvas,
   );
   cabecera?.paint(canvas, const Offset(margen, margen));
   // Center the diagram under a wider header.

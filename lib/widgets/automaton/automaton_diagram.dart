@@ -91,8 +91,7 @@ class AutomatonDiagramPainter extends CustomPainter {
   final String? highlightedState;
   final (String, String)? highlightedEdge;
 
-  static const _edgeColor = Color(0xCCFFFFFF);
-  static const _fontFamily = 'Source Sans Pro';
+  static const _edgeColor = AppColors.line;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -103,10 +102,10 @@ class AutomatonDiagramPainter extends CustomPainter {
     final baseArrowPaint = Paint()..color = _edgeColor;
 
     final highlightPaint = Paint()
-      ..color = AppColors.orange
+      ..color = AppColors.accent
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5;
-    final highlightArrow = Paint()..color = AppColors.orange;
+      ..strokeWidth = 3.2;
+    final highlightArrow = Paint()..color = AppColors.accent;
 
     // Draw the highlighted edge last so it sits on top of the others.
     final edges = [...layout.edges]..sort((a, b) =>
@@ -151,11 +150,11 @@ class AutomatonDiagramPainter extends CustomPainter {
     final tip = c - const Offset(DiagramLayout.nodeRadius, 0);
     final tail = tip - const Offset(DiagramLayout.initialArrowLength, 0);
     final paint = Paint()
-      ..color = AppColors.orange
-      ..strokeWidth = 2.2
+      ..color = AppColors.ink
+      ..strokeWidth = 2.0
       ..style = PaintingStyle.stroke;
     canvas.drawLine(tail, tip, paint);
-    _arrowHead(canvas, Paint()..color = AppColors.orange, tip, tip - tail);
+    _arrowHead(canvas, Paint()..color = AppColors.ink, tip, tip - tail);
   }
 
   void _node(Canvas canvas, String state, Offset center) {
@@ -164,10 +163,10 @@ class AutomatonDiagramPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       r,
-      Paint()..color = highlighted ? AppColors.orange : AppColors.navy,
+      Paint()..color = highlighted ? AppColors.accent : AppColors.canvas,
     );
     final ring = Paint()
-      ..color = highlighted ? Colors.white : AppColors.orange
+      ..color = highlighted ? AppColors.accentDeep : AppColors.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
     canvas.drawCircle(center, r, ring);
@@ -175,7 +174,8 @@ class AutomatonDiagramPainter extends CustomPainter {
       canvas.drawCircle(center, r - 5, ring);
     }
 
-    final text = _text(state, 15, FontWeight.bold, Colors.white,
+    final text = _text(state, 15, FontWeight.w600,
+        highlighted ? Colors.white : AppColors.ink,
         maxWidth: 2 * (r - 6));
     text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
   }
@@ -188,7 +188,7 @@ class AutomatonDiagramPainter extends CustomPainter {
   void _label(Canvas canvas, String label, Offset at,
       {bool highlighted = false}) {
     final text = _text(label, 14, FontWeight.w600,
-        highlighted ? AppColors.navyDark : Colors.white);
+        highlighted ? Colors.white : AppColors.body);
     final box = Rect.fromCenter(
       center: at,
       width: text.width + 10,
@@ -198,8 +198,8 @@ class AutomatonDiagramPainter extends CustomPainter {
       RRect.fromRectAndRadius(box, const Radius.circular(6)),
       Paint()
         ..color = highlighted
-            ? AppColors.orange
-            : AppColors.navyDark.withValues(alpha: 0.85),
+            ? AppColors.accent
+            : AppColors.canvas.withValues(alpha: 0.92),
     );
     text.paint(canvas, at - Offset(text.width / 2, text.height / 2));
   }
@@ -224,7 +224,6 @@ class AutomatonDiagramPainter extends CustomPainter {
       text: TextSpan(
         text: s,
         style: TextStyle(
-          fontFamily: _fontFamily,
           fontSize: fontSize,
           fontWeight: weight,
           color: color,

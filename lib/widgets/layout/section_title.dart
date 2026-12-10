@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
-
-/// A small bold orange label used above an [InfoCard] or form section.
-/// Replaces the `titulo()` helper copy-pasted across several screens.
+/// Section heading with an optional one-line explanation underneath.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key});
+  const SectionTitle(this.text, {super.key, this.subtitle});
 
   final String text;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: AppColors.orange,
-        fontSize: 15.0,
-        fontWeight: FontWeight.bold,
+    final theme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: theme.titleMedium),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(subtitle!, style: theme.bodyMedium),
+          ],
+        ],
       ),
     );
   }

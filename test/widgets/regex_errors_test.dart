@@ -1,4 +1,4 @@
-import 'package:automatas/screens/regex/regex_input_screen.dart';
+import 'package:automatas/screens/home/home_screen.dart';
 import 'package:automatas/screens/results/automaton_results_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +9,7 @@ void main() {
 
   testWidgets('shows the specific error, points at it, clears on edit',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: RegexInputScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'a++b');
@@ -19,7 +19,7 @@ void main() {
     expect(find.byType(AutomatonResultsScreen), findsNothing);
     expect(find.textContaining("Dos operadores seguidos: '++'"),
         findsOneWidget);
-    expect(find.bySemanticsLabel('Error en el carácter 3: +'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'Error en el carácter 3: \+')), findsOneWidget);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.selection,
         const TextSelection(baseOffset: 2, extentOffset: 3));
@@ -35,7 +35,7 @@ void main() {
 
   testWidgets('"|" suggests "+" instead of building a wrong automaton',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: RegexInputScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'a|b');
     await tester.tap(find.text('Convertir'));

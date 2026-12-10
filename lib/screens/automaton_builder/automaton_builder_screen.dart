@@ -4,8 +4,7 @@ import '../../calculadora/conversion_automatas.dart';
 import '../../models/automaton_view_model.dart';
 import '../../models/examples.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/background/app_background.dart';
-import '../../widgets/layout/section_title.dart';
+import '../../widgets/layout/surface_card.dart';
 import '../results/automaton_results_screen.dart';
 import 'state_options_sheet.dart';
 
@@ -249,137 +248,203 @@ class _AutomatonBuilderScreenState extends State<AutomatonBuilderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _submit,
-        label: const Text('Convertir'),
-        icon: const Icon(Icons.autorenew),
+      appBar: AppBar(
+        title: const Text('Convertir un autómata'),
+        actions: [
+          TextButton.icon(
+            onPressed: _elegirEjemplo,
+            icon: const Icon(Icons.lightbulb_outline_rounded),
+            label: const Text('Ejemplos'),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
-      body: Stack(
-        children: [
-          const AppBackground(variant: AppBackgroundVariant.tall),
-          SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back,
-                              color: Colors.white),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                              foregroundColor: Colors.white),
-                          onPressed: _elegirEjemplo,
-                          icon: const Icon(Icons.lightbulb_outline),
-                          label: const Text('Ejemplos'),
-                        ),
-                      ],
-                    ),
-                    Hero(
-                      tag: 'automatas',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: Text(
-                          'Conversiones',
-                          style: TextStyle(
-                            fontSize: MediaQuery.sizeOf(context).width * 0.09,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8.0),
-                    const Text(
-                      'Asigna la cantidad de estados, alfabeto y las transiciones.',
-                      style: TextStyle(color: Colors.white70, fontSize: 15.0),
-                    ),
-                    const SizedBox(height: 24.0),
-                    if (_errorText != null) _ErrorBanner(_errorText!),
-                    const SectionTitle('Alfabeto'),
-                    const SizedBox(height: 8.0),
-                    _AlphabetEditor(
-                      symbols: _visibleAlfabeto,
-                      controller: _symbolController,
-                      onAdd: _addSymbols,
-                      onRemove: _removeSymbol,
-                    ),
-                    const SizedBox(height: 16.0),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: SectionTitle('¿Tiene transiciones vacías?'),
-                        ),
-                        Switch(
-                          value: hasEpsilonTransitions,
-                          activeThumbColor: AppColors.orange,
-                          onChanged: _toggleEpsilon,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16.0),
-                    Row(
-                      children: [
-                        const SectionTitle('# de estados'),
-                        const SizedBox(width: 16.0),
-                        SizedBox(
-                          width: 70,
-                          child: TextField(
-                            controller: _stateCountController,
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: const InputDecoration(isDense: true),
-                            onSubmitted: _setStateCount,
-                            onChanged: _setStateCount,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16.0),
-                    if (estados.isNotEmpty)
-                      _StatesConfigTable(
-                        estados: estados,
-                        estadosFinales: estadosFinales,
-                        estadoInicial: estadoInicial,
-                        onFinalToggle: (q, isFinal) {
-                          setState(() {
-                            if (isFinal) {
-                              estadosFinales.add(q);
-                            } else {
-                              estadosFinales.remove(q);
-                            }
-                          });
-                        },
-                        onInitialChange: (q) {
-                          setState(() => estadoInicial = q);
-                        },
-                      ),
-                    const SizedBox(height: 24.0),
-                    const SectionTitle('Tabla de transiciones'),
-                    const SizedBox(height: 12.0),
-                    if (estados.isNotEmpty && alfabeto.isNotEmpty)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: _EditableTransitionGrid(
-                          estados: estados,
-                          alfabeto: alfabeto,
-                          ts: _ts,
-                          onCellTap: _editCell,
-                        ),
-                      ),
-                    const SizedBox(height: 130.0),
-                  ],
-                ),
-              ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.canvas,
+          border: Border(top: BorderSide(color: AppColors.hairline)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: FilledButton.icon(
+              onPressed: _submit,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: const Text('Convertir'),
             ),
           ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          Text(
+            'Define el alfabeto, los estados y las transiciones. Puede ser '
+            'un AFD, un AFN o un AFN-ε.',
+            style: theme.bodyLarge,
+          ),
+          const SizedBox(height: 20),
+          if (_errorText != null) _ErrorBanner(_errorText!),
+          _Step(
+            numero: 1,
+            titulo: 'Alfabeto',
+            detalle: 'Escribe los símbolos separados por comas.',
+            child: _AlphabetEditor(
+              symbols: _visibleAlfabeto,
+              controller: _symbolController,
+              onAdd: _addSymbols,
+              onRemove: _removeSymbol,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _Step(
+            numero: 2,
+            titulo: 'Estados',
+            detalle: 'Se nombran q0, q1, … Marca el inicial y los finales.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Cantidad de estados',
+                          style: TextStyle(
+                              fontSize: 15, color: AppColors.body)),
+                    ),
+                    SizedBox(
+                      width: 84,
+                      child: TextField(
+                        controller: _stateCountController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 12),
+                        ),
+                        onSubmitted: _setStateCount,
+                        onChanged: _setStateCount,
+                      ),
+                    ),
+                  ],
+                ),
+                if (estados.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _StatesConfigTable(
+                    estados: estados,
+                    estadosFinales: estadosFinales,
+                    estadoInicial: estadoInicial,
+                    onFinalToggle: (q, isFinal) {
+                      setState(() {
+                        if (isFinal) {
+                          estadosFinales.add(q);
+                        } else {
+                          estadosFinales.remove(q);
+                        }
+                      });
+                    },
+                    onInitialChange: (q) {
+                      setState(() => estadoInicial = q);
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _Step(
+            numero: 3,
+            titulo: 'Transiciones',
+            detalle: 'Toca una celda para elegir a qué estados lleva.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Transiciones vacías (ε)'),
+                  subtitle: const Text('Agrega una columna ε a la tabla.'),
+                  value: hasEpsilonTransitions,
+                  onChanged: _toggleEpsilon,
+                ),
+                const SizedBox(height: 4),
+                if (estados.isNotEmpty && alfabeto.isNotEmpty)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: _EditableTransitionGrid(
+                      estados: estados,
+                      alfabeto: alfabeto,
+                      estadoInicial: estadoInicial,
+                      estadosFinales: estadosFinales,
+                      ts: _ts,
+                      onCellTap: _editCell,
+                    ),
+                  )
+                else
+                  Text(
+                    'La tabla aparece cuando hay al menos un símbolo y un '
+                    'estado.',
+                    style: theme.bodyMedium,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A numbered block of the form, in a soft card.
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.numero,
+    required this.titulo,
+    required this.detalle,
+    required this.child,
+  });
+
+  final int numero;
+  final String titulo;
+  final String detalle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.ink,
+                  shape: BoxShape.circle,
+                ),
+                child: Text('$numero',
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(width: 10),
+              Text(titulo, style: theme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 36),
+            child: Text(detalle, style: theme.bodyMedium),
+          ),
+          const SizedBox(height: 14),
+          child,
         ],
       ),
     );
@@ -394,19 +459,20 @@ class _ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16.0),
-      padding: const EdgeInsets.all(12.0),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.redAccent.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: Colors.redAccent),
+        color: AppColors.errorSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.redAccent),
-          const SizedBox(width: 8.0),
+          const Icon(Icons.error_outline_rounded, color: AppColors.error),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(message, style: const TextStyle(color: Colors.white)),
+            child: Text(message,
+                style: const TextStyle(color: AppColors.errorDeep)),
           ),
         ],
       ),
@@ -430,44 +496,56 @@ class _AlphabetEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (symbols.isNotEmpty)
-          Wrap(
-            spacing: 8.0,
-            runSpacing: 8.0,
-            children: [
-              for (final symbol in symbols)
-                Chip(
-                  label: Text(symbol),
-                  backgroundColor: AppColors.orange,
-                  labelStyle: const TextStyle(color: Colors.white),
-                  deleteIconColor: Colors.white,
-                  onDeleted: () => onRemove(symbol),
-                ),
-            ],
-          ),
-        const SizedBox(height: 8.0),
         Row(
           children: [
             Expanded(
               child: TextField(
                 controller: controller,
-                style: const TextStyle(color: Colors.white),
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: const InputDecoration(
-                  hintText: 'a,b,c',
-                  hintStyle: TextStyle(color: Colors.white38),
+                  hintText: 'a, b, c',
                   isDense: true,
                 ),
                 onSubmitted: (_) => onAdd(),
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.add_circle, color: AppColors.orange),
+            const SizedBox(width: 8),
+            IconButton.filled(
+              tooltip: 'Agregar símbolos',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              icon: const Icon(Icons.add_rounded),
               onPressed: onAdd,
             ),
           ],
         ),
+        if (symbols.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final symbol in symbols)
+                InputChip(
+                  label: Text(symbol,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.accentDeep)),
+                  backgroundColor: AppColors.accentSoft,
+                  side: BorderSide.none,
+                  deleteIconColor: AppColors.accentDeep,
+                  deleteButtonTooltipMessage: 'Quitar $symbol',
+                  onDeleted: () => onRemove(symbol),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -488,35 +566,71 @@ class _StatesConfigTable extends StatelessWidget {
   final void Function(String q, bool isFinal) onFinalToggle;
   final ValueChanged<String> onInitialChange;
 
+  static const _header = TextStyle(
+    color: AppColors.muted,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+
   @override
   Widget build(BuildContext context) {
-    return RadioGroup<String>(
-      groupValue: estadoInicial,
-      onChanged: (value) => onInitialChange(value!),
-      child: Column(
-        children: [
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              SectionTitle('Estado'),
-              SectionTitle('¿Es final?'),
-              SectionTitle('¿Es inicial?'),
-            ],
-          ),
-          for (final q in estados)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Text(q, style: const TextStyle(color: Colors.white, fontSize: 18.0)),
-                Switch(
-                  value: estadosFinales.contains(q),
-                  activeThumbColor: AppColors.orange,
-                  onChanged: (value) => onFinalToggle(q, value),
-                ),
-                Radio<String>(value: q, activeColor: AppColors.orange),
-              ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.hairline),
+      ),
+      child: RadioGroup<String>(
+        groupValue: estadoInicial,
+        onChanged: (value) => onInitialChange(value!),
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Estado', style: _header)),
+                  SizedBox(
+                      width: 72,
+                      child: Text('Inicial',
+                          textAlign: TextAlign.center, style: _header)),
+                  SizedBox(
+                      width: 72,
+                      child: Text('Final',
+                          textAlign: TextAlign.center, style: _header)),
+                ],
+              ),
             ),
-        ],
+            for (final q in estados) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(q,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink)),
+                    ),
+                    SizedBox(
+                      width: 72,
+                      child: Radio<String>(value: q),
+                    ),
+                    SizedBox(
+                      width: 72,
+                      child: Checkbox(
+                        value: estadosFinales.contains(q),
+                        onChanged: (value) => onFinalToggle(q, value!),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -526,58 +640,94 @@ class _EditableTransitionGrid extends StatelessWidget {
   const _EditableTransitionGrid({
     required this.estados,
     required this.alfabeto,
+    required this.estadoInicial,
+    required this.estadosFinales,
     required this.ts,
     required this.onCellTap,
   });
 
   final List<String> estados;
   final List<String> alfabeto;
+  final String estadoInicial;
+  final List<String> estadosFinales;
   final List<List<Transicion>> ts;
   final void Function(int stateIndex, int letterIndex) onCellTap;
 
-  static const _cellSize = Size(80.0, 50.0);
+  static const _cellSize = Size(76.0, 48.0);
 
-  Widget _cell(String text) {
-    return Container(
+  Widget _cell(
+    String text, {
+    bool header = false,
+    VoidCallback? onTap,
+    String? semantics,
+  }) {
+    final cell = Container(
       width: _cellSize.width,
       height: _cellSize.height,
       alignment: Alignment.center,
-      decoration: BoxDecoration(border: Border.all(color: Colors.white24)),
+      decoration: BoxDecoration(
+        color: header ? AppColors.surfaceSoft : AppColors.canvas,
+        border: Border.all(color: AppColors.hairline, width: 0.5),
+      ),
       child: Text(
         text,
-        style: const TextStyle(color: Colors.white, fontSize: 16.0),
+        style: TextStyle(
+          color: header ? AppColors.muted : AppColors.ink,
+          fontSize: header ? 14 : 15,
+          fontWeight: header ? FontWeight.w600 : FontWeight.w500,
+        ),
         textAlign: TextAlign.center,
       ),
+    );
+    if (onTap == null) return cell;
+    return Semantics(
+      button: true,
+      label: semantics,
+      child: InkWell(onTap: onTap, child: cell),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.hairline),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _cell(''),
-            for (final q in estados) _cell(q),
+            Column(
+              children: [
+                _cell('', header: true),
+                for (final q in estados)
+                  _cell(
+                    '${q == estadoInicial ? '→ ' : ''}$q'
+                    '${estadosFinales.contains(q) ? ' *' : ''}',
+                    header: true,
+                  ),
+              ],
+            ),
+            for (var j = 0; j < alfabeto.length; j++)
+              Column(
+                children: [
+                  _cell(alfabeto[j].isEmpty ? 'ε' : alfabeto[j], header: true),
+                  for (var i = 0; i < estados.length; i++)
+                    _cell(
+                      ts[i][j].qouput.isEmpty
+                          ? '+'
+                          : ts[i][j].qouput.join(', '),
+                      onTap: () => onCellTap(i, j),
+                      semantics: 'Transición desde ${estados[i]} con '
+                          '${alfabeto[j].isEmpty ? 'ε' : alfabeto[j]}',
+                    ),
+                ],
+              ),
           ],
         ),
-        for (var j = 0; j < alfabeto.length; j++)
-          Column(
-            children: [
-              _cell(alfabeto[j].isEmpty ? 'ε' : alfabeto[j]),
-              for (var i = 0; i < estados.length; i++)
-                GestureDetector(
-                  onTap: () => onCellTap(i, j),
-                  child: _cell(ts[i][j]
-                      .qouput
-                      .toString()
-                      .replaceAll('[', '')
-                      .replaceAll(']', '')),
-                ),
-            ],
-          ),
-      ],
+      ),
     );
   }
 }

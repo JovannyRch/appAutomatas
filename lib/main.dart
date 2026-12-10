@@ -14,7 +14,6 @@ class MyApp extends StatelessWidget {
       title: 'Autómatas',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
       home: const HomePage(),
     );
   }

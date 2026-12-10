@@ -17,20 +17,20 @@ Future<void> showAppAlert(
   final Color color;
   switch (type) {
     case AppAlertType.success:
-      icon = Icons.check_circle;
-      color = Colors.green;
+      icon = Icons.check_circle_rounded;
+      color = AppColors.success;
       break;
     case AppAlertType.error:
-      icon = Icons.error;
-      color = Colors.redAccent;
+      icon = Icons.cancel_rounded;
+      color = AppColors.error;
       break;
     case AppAlertType.warning:
       icon = Icons.warning_amber_rounded;
       color = Colors.amber;
       break;
     case AppAlertType.info:
-      icon = Icons.info;
-      color = AppColors.orange;
+      icon = Icons.info_outline_rounded;
+      color = AppColors.accent;
       break;
   }
 
@@ -41,11 +41,11 @@ Future<void> showAppAlert(
       title: Text(title, textAlign: TextAlign.center),
       content: Text(message, textAlign: TextAlign.center),
       actions: [
-        Center(
+        SizedBox(
+          width: double.infinity,
           child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.orange),
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Entendido'),
           ),
         ),
       ],

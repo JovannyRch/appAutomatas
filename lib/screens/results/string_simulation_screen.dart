@@ -7,7 +7,6 @@ import '../../models/string_simulation.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/automaton/automaton_diagram.dart';
 import '../../widgets/automaton/diagram_layout.dart';
-import '../../widgets/background/app_background.dart';
 
 /// Animated run of a string through the automaton: a tape showing the read
 /// position, the diagram with the current state and the transition just
@@ -79,52 +78,53 @@ class _StringSimulationScreenState extends State<StringSimulationScreen> {
   Widget build(BuildContext context) {
     final t = _sim.transicionEn(_paso);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Simulación'),
-        backgroundColor: AppColors.navy,
+      appBar: AppBar(title: const Text('Simulación')),
+      bottomNavigationBar: _Controles(
+        paso: _paso,
+        ultimo: _sim.ultimoPaso,
+        reproduciendo: _reproduciendo,
+        onInicio: () => _manual(0),
+        onAnterior: () => _manual(_paso - 1),
+        onReproducir: _alternarReproduccion,
+        onSiguiente: () => _manual(_paso + 1),
+        onFinal: () => _manual(_sim.ultimoPaso),
       ),
-      body: Stack(
+      body: Column(
         children: [
-          const AppBackground(variant: AppBackgroundVariant.flat),
-          SafeArea(
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                _Cinta(sim: _sim, paso: _paso),
-                const SizedBox(height: 12),
-                _Estado(sim: _sim, paso: _paso),
-                Expanded(
+          const SizedBox(height: 8),
+          _Cinta(sim: _sim, paso: _paso),
+          const SizedBox(height: 14),
+          _Estado(sim: _sim, paso: _paso),
+          const SizedBox(height: 14),
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.hairline),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 5.0,
+                boundaryMargin: const EdgeInsets.all(80),
+                child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: InteractiveViewer(
-                      minScale: 0.5,
-                      maxScale: 5.0,
-                      boundaryMargin: const EdgeInsets.all(80),
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AutomatonDiagram(
-                            automata: widget.automata,
-                            layout: _layout,
-                            highlightedState: _sim.estadoEn(_paso),
-                            highlightedEdge: t == null ? null : (t.desde, t.hacia),
-                          ),
-                        ),
+                    padding: const EdgeInsets.all(12),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AutomatonDiagram(
+                        automata: widget.automata,
+                        layout: _layout,
+                        highlightedState: _sim.estadoEn(_paso),
+                        highlightedEdge:
+                            t == null ? null : (t.desde, t.hacia),
                       ),
                     ),
                   ),
                 ),
-                _Controles(
-                  paso: _paso,
-                  ultimo: _sim.ultimoPaso,
-                  reproduciendo: _reproduciendo,
-                  onInicio: () => _manual(0),
-                  onAnterior: () => _manual(_paso - 1),
-                  onReproducir: _alternarReproduccion,
-                  onSiguiente: () => _manual(_paso + 1),
-                  onFinal: () => _manual(_sim.ultimoPaso),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -134,7 +134,7 @@ class _StringSimulationScreenState extends State<StringSimulationScreen> {
 }
 
 /// The input string as a tape: read symbols dimmed, the next one outlined
-/// in orange, and the symbol that couldn't be read in red.
+/// in blue, and the symbol that couldn't be read in red.
 class _Cinta extends StatelessWidget {
   const _Cinta({required this.sim, required this.paso});
 
@@ -144,26 +144,21 @@ class _Cinta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (sim.cadena.isEmpty) {
-      return const Text('ε (cadena vacía)',
-          style: TextStyle(color: Colors.white70, fontSize: 18));
+      return Text('ε  (cadena vacía)',
+          style: Theme.of(context).textTheme.titleMedium);
     }
     final fallo = paso == sim.ultimoPaso ? sim.posicionFallo : null;
     return SizedBox(
       height: 52,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: sim.cadena.length,
         separatorBuilder: (_, __) => const SizedBox(width: 6),
         itemBuilder: (context, i) {
           final leido = i < paso;
           final siguiente = i == paso && fallo == null;
           final error = i == fallo;
-          final Color borde = error
-              ? Colors.redAccent
-              : siguiente
-                  ? AppColors.orange
-                  : Colors.white24;
           return Semantics(
             label: 'Símbolo ${i + 1}: ${sim.cadena[i]}'
                 '${leido ? ', leído' : ''}${error ? ', no se pudo leer' : ''}',
@@ -173,19 +168,32 @@ class _Cinta extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: error
-                    ? Colors.redAccent.withValues(alpha: 0.25)
-                    : leido
-                        ? Colors.white.withValues(alpha: 0.05)
-                        : Colors.white.withValues(alpha: 0.12),
-                border: Border.all(color: borde, width: siguiente || error ? 2.5 : 1),
-                borderRadius: BorderRadius.circular(10),
+                    ? AppColors.errorSoft
+                    : siguiente
+                        ? AppColors.accentSoft
+                        : leido
+                            ? AppColors.surfaceCard
+                            : AppColors.canvas,
+                border: Border.all(
+                  color: error
+                      ? AppColors.error
+                      : siguiente
+                          ? AppColors.accent
+                          : AppColors.hairline,
+                  width: siguiente || error ? 2 : 1,
+                ),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 sim.cadena[i],
                 style: TextStyle(
-                  color: leido ? Colors.white38 : Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+                  color: error
+                      ? AppColors.error
+                      : leido
+                          ? AppColors.mutedSoft
+                          : AppColors.ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -206,37 +214,53 @@ class _Estado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alFinal = paso == sim.ultimoPaso;
-    final Color color = !alFinal
-        ? Colors.white.withValues(alpha: 0.08)
+    final (fondo, borde, titulo) = !alFinal
+        ? (AppColors.surfaceCard, AppColors.surfaceCard, AppColors.ink)
         : sim.aceptada
-            ? Colors.green.withValues(alpha: 0.30)
-            : Colors.redAccent.withValues(alpha: 0.30);
+            ? (AppColors.successSoft, AppColors.success, AppColors.successDeep)
+            : (AppColors.errorSoft, AppColors.error, AppColors.errorDeep);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(14),
+          color: fondo,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borde),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (alFinal)
-              Text(
-                sim.aceptada ? 'ACEPTADA' : 'RECHAZADA',
-                style: TextStyle(
-                  color: sim.aceptada ? Colors.greenAccent : Colors.redAccent,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  letterSpacing: 1.2,
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      sim.aceptada
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded,
+                      color: borde,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      sim.aceptada ? 'ACEPTADA' : 'RECHAZADA',
+                      style: TextStyle(
+                        color: titulo,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             Text(
               sim.descripcion(paso),
-              style: const TextStyle(color: Colors.white, fontSize: 16),
+              style: const TextStyle(
+                  color: AppColors.body, fontSize: 15.5, height: 1.4),
             ),
           ],
         ),
@@ -268,45 +292,50 @@ class _Controles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.navy,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            IconButton(
-              tooltip: 'Inicio',
-              color: Colors.white,
-              onPressed: paso > 0 ? onInicio : null,
-              icon: const Icon(Icons.first_page),
-            ),
-            IconButton(
-              tooltip: 'Paso anterior',
-              color: Colors.white,
-              onPressed: paso > 0 ? onAnterior : null,
-              icon: const Icon(Icons.chevron_left),
-            ),
-            FilledButton(
-              onPressed: ultimo > 0 ? onReproducir : null,
-              child: Icon(
-                reproduciendo ? Icons.pause : Icons.play_arrow,
-                semanticLabel: reproduciendo ? 'Pausar' : 'Reproducir',
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.canvas,
+        border: Border(top: BorderSide(color: AppColors.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              IconButton(
+                tooltip: 'Inicio',
+                onPressed: paso > 0 ? onInicio : null,
+                icon: const Icon(Icons.first_page_rounded),
               ),
-            ),
-            IconButton(
-              tooltip: 'Paso siguiente',
-              color: Colors.white,
-              onPressed: paso < ultimo ? onSiguiente : null,
-              icon: const Icon(Icons.chevron_right),
-            ),
-            IconButton(
-              tooltip: 'Final',
-              color: Colors.white,
-              onPressed: paso < ultimo ? onFinal : null,
-              icon: const Icon(Icons.last_page),
-            ),
-          ],
+              IconButton(
+                tooltip: 'Paso anterior',
+                onPressed: paso > 0 ? onAnterior : null,
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(72, 52),
+                ),
+                onPressed: ultimo > 0 ? onReproducir : null,
+                child: Icon(
+                  reproduciendo ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  semanticLabel: reproduciendo ? 'Pausar' : 'Reproducir',
+                ),
+              ),
+              IconButton(
+                tooltip: 'Paso siguiente',
+                onPressed: paso < ultimo ? onSiguiente : null,
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+              IconButton(
+                tooltip: 'Final',
+                onPressed: paso < ultimo ? onFinal : null,
+                icon: const Icon(Icons.last_page_rounded),
+              ),
+            ],
+          ),
         ),
       ),
     );

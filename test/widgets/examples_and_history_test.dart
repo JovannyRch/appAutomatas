@@ -1,6 +1,6 @@
 import 'package:automatas/models/regex_history.dart';
 import 'package:automatas/screens/automaton_builder/automaton_builder_screen.dart';
-import 'package:automatas/screens/regex/regex_input_screen.dart';
+import 'package:automatas/screens/home/home_screen.dart';
 import 'package:automatas/screens/results/automaton_results_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,11 +27,12 @@ void main() {
 
   testWidgets('tapping a regex example converts it and records it',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: RegexInputScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
     await tester.pumpAndSettle();
     expect(find.text('Recientes'), findsNothing);
 
-    final example = find.text('(a+b)*abb');
+    // Tap the description: the expression itself is also the field's hint.
+    final example = find.text('Cadenas de a y b que terminan en "abb"');
     await tester.scrollUntilVisible(example, 200,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(example);
@@ -40,6 +41,8 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Recientes'), -200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Recientes'), findsOneWidget);
     final history = await RegexHistory.load();
     expect(history.entries, ['(a+b)*abb']);
@@ -49,10 +52,10 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'regex_history': ['a*b', '(ab)*'],
     });
-    await tester.pumpWidget(const MaterialApp(home: RegexInputScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
     await tester.pumpAndSettle();
     expect(find.text('Recientes'), findsOneWidget);
-    expect(find.widgetWithText(ActionChip, 'a*b'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'a*b'), findsOneWidget);
 
     await tester.tap(find.text('Borrar'));
     await tester.pumpAndSettle();

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../calculadora/conversion_automatas.dart';
-import '../layout/info_card.dart';
-import '../layout/section_title.dart';
+import '../../theme/app_colors.dart';
 
-/// Alphabet / final states / initial state / state-count summary block.
-/// Replaces the duplicated Row/Column of `contendor()` calls that used to
-/// live in both `automata_results.dart` and `er_results.dart`.
+/// Four key facts as compact tiles: states, alphabet, initial and final.
 class AutomatonSummary extends StatelessWidget {
   const AutomatonSummary({super.key, required this.automata});
 
@@ -14,48 +11,63 @@ class AutomatonSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final finalStatesLabel = automata.finalStates.length == 1
-        ? automata.finalStates.first
-        : automata.finalStates.toString();
-
-    return Column(
-      children: [
-        const SectionTitle('Alfabeto'),
-        InfoCard.text(
-          '${automata.alphabet}',
-          widthFraction: 0.75,
-        ),
-        const SizedBox(height: 10.0),
-        const SectionTitle('Estados finales'),
-        InfoCard.text(
-          finalStatesLabel,
-          widthFraction: 0.75,
-        ),
-        const SizedBox(height: 10.0),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    final finales = automata.finalStates.isEmpty
+        ? '—'
+        : '{${automata.finalStates.join(', ')}}';
+    final items = [
+      ('Estados', '${automata.states.length}'),
+      ('Alfabeto', '{${automata.alphabet.join(', ')}}'),
+      ('Inicial', automata.initialState),
+      ('Finales', finales),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final width = (constraints.maxWidth - gap) / 2;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
           children: [
-            Column(
-              children: [
-                const SectionTitle('Estado inicial'),
-                InfoCard.text(
-                  automata.initialState,
-                  widthFraction: 0.3,
-                ),
-              ],
-            ),
-            Column(
-              children: [
-                const SectionTitle('# de estados'),
-                InfoCard.text(
-                  '${automata.states.length}',
-                  widthFraction: 0.3,
-                ),
-              ],
-            ),
+            for (final (label, value) in items)
+              SizedBox(width: width, child: _Stat(label: label, value: value)),
           ],
-        ),
-      ],
+        );
+      },
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

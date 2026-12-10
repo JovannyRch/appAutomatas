@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 import 'confirm_dialog.dart';
 
 /// The "Evaluar Cadena" flow: prompts for a string in a bottom sheet, then
@@ -29,7 +28,7 @@ Future<void> showValidateStringSheet(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
-            top: 20,
+            top: 0,
             bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
           ),
           child: Column(
@@ -37,13 +36,20 @@ Future<void> showValidateStringSheet(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Evaluar cadena', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text(
+                'Deja el campo vacío para probar la cadena vacía (ε).',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: controller,
                 autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: const InputDecoration(
-                  icon: Icon(Icons.spellcheck),
-                  labelText: 'Escriba la cadena',
+                  labelText: 'Cadena',
+                  hintText: 'abba',
                 ),
                 onSubmitted: (value) =>
                     Navigator.pop(context, (value, onSimulate != null)),
@@ -51,11 +57,9 @@ Future<void> showValidateStringSheet(
               const SizedBox(height: 12),
               if (onSimulate != null) ...[
                 FilledButton.icon(
-                  style:
-                      FilledButton.styleFrom(backgroundColor: AppColors.orange),
                   onPressed: () =>
                       Navigator.pop(context, (controller.text, true)),
-                  icon: const Icon(Icons.play_arrow),
+                  icon: const Icon(Icons.play_arrow_rounded),
                   label: const Text('Simular paso a paso'),
                 ),
                 const SizedBox(height: 8),
@@ -66,8 +70,6 @@ Future<void> showValidateStringSheet(
                 ),
               ] else
                 FilledButton(
-                  style:
-                      FilledButton.styleFrom(backgroundColor: AppColors.orange),
                   onPressed: () =>
                       Navigator.pop(context, (controller.text, false)),
                   child: const Text('Validar'),

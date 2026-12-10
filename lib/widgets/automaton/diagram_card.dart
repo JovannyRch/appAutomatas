@@ -2,67 +2,73 @@ import 'package:flutter/material.dart';
 
 import '../../calculadora/conversion_automatas.dart';
 import '../../screens/results/automaton_diagram_screen.dart';
+import '../../theme/app_colors.dart';
 import 'automaton_diagram.dart';
 
-/// Static, fitted diagram in a translucent card; tapping it opens the
-/// zoomable full-screen view.
+/// Fitted, static diagram in a soft card; tapping it opens the zoomable
+/// full-screen view. Static on purpose: inside a scrolling page, pan/zoom
+/// gestures would steal vertical scrolling.
 class DiagramCard extends StatelessWidget {
-  const DiagramCard({super.key, required this.automata, this.title = 'Diagrama'});
+  const DiagramCard({
+    super.key,
+    required this.automata,
+    this.title = 'Diagrama',
+    this.height = 240,
+  });
 
   final Automata automata;
 
-  /// Title of the full-screen view.
+  /// Title of the full-screen view (and of the shared image).
   final String title;
+  final double height;
 
-  void _openFullScreen(BuildContext context) => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => AutomatonDiagramScreen(automata: automata, title: title),
-        ),
-      );
-
-  // Static here (no pan/zoom) so vertical drags still scroll the page;
-  // tapping opens the zoomable full-screen view.
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
-      child: Card(
-        color: Colors.white.withValues(alpha: 0.08),
-        elevation: 0,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: InkWell(
-          onTap: () => _openFullScreen(context),
-          child: SizedBox(
-            height: 260,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: AutomatonDiagram(automata: automata),
-                      ),
+    return Material(
+      color: AppColors.surfaceSoft,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                AutomatonDiagramScreen(automata: automata, title: title),
+          ),
+        ),
+        child: SizedBox(
+          height: height,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AutomatonDiagram(automata: automata),
                     ),
                   ),
                 ),
-                const Positioned(
-                  right: 10,
-                  bottom: 8,
-                  child: Row(
-                    children: [
-                      Icon(Icons.zoom_out_map, color: Colors.white70, size: 16),
-                      SizedBox(width: 4),
-                      Text('Toca para ampliar',
-                          style: TextStyle(color: Colors.white70, fontSize: 12)),
-                    ],
-                  ),
+              ),
+              const Positioned(
+                right: 12,
+                bottom: 10,
+                child: Row(
+                  children: [
+                    Icon(Icons.open_in_full_rounded,
+                        color: AppColors.muted, size: 15),
+                    SizedBox(width: 6),
+                    Text('Toca para ampliar',
+                        style:
+                            TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

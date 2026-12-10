@@ -11,7 +11,7 @@ description: A new Flutter project.
 # In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -32,10 +32,13 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
+# Android icons come from tool/make_icon.py; this generates only iOS's,
+# from the same artwork.
 flutter_launcher_icons:
-  android: "launcher_icon"
+  android: false
   ios: true
-  image_path: "images/icon.png"
+  remove_alpha_ios: true
+  image_path: "tool/icon/app_store_1024.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -47,14 +50,3 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # To add assets to your application, add an assets section, like this:
-  assets:
-    - images/
-  fonts:
-    - family: Pacifico
-      fonts:
-        - asset: fonts/Pacifico-Regular.ttf
-
-    - family: Source Sans Pro
-      fonts:
-        - asset: fonts/SourceSansPro-Regular.ttf

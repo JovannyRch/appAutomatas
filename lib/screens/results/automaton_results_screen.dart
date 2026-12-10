@@ -2,139 +2,126 @@ import 'package:flutter/material.dart';
 
 import '../../calculadora/conversion_automatas.dart';
 import '../../models/automaton_view_model.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/automaton/automaton_summary.dart';
 import '../../widgets/automaton/diagram_card.dart';
 import '../../widgets/automaton/diagram_export.dart';
-import '../../widgets/automaton/automaton_summary.dart';
 import '../../widgets/automaton/transition_table.dart';
-import '../../widgets/background/app_background.dart';
 import '../../widgets/dialogs/validate_string_sheet.dart';
-import '../../widgets/layout/info_card.dart';
 import '../../widgets/layout/section_title.dart';
 import 'conversion_steps_screen.dart';
 import 'string_simulation_screen.dart';
 
-/// The results screen for both the regex flow and the manual-automaton
-/// builder flow — replaces the former `er_results.dart`/`ResultsER` and
-/// `automata_results.dart`/`AutomataResults`, which were ~90% duplicated
-/// code (this is also where the display bug in the old regex-flow screen,
-/// which rendered a transition's input state instead of its output states,
-/// lived; [TransitionTable] fixes that structurally by only existing once).
+/// Results for both flows (regex and hand-built automaton): the minimal
+/// DFA's diagram, the step-by-step entry point, key facts and the table.
+/// "Evaluar cadena" stays pinned at the bottom.
 class AutomatonResultsScreen extends StatelessWidget {
   const AutomatonResultsScreen({super.key, required this.viewModel});
 
   final AutomatonViewModel viewModel;
 
+  String get _titulo => viewModel.sourceExpression == null
+      ? 'AFD mínimo'
+      : 'ER: ${viewModel.sourceExpression}';
+
+  void _evaluar(BuildContext context) {
+    final automata = viewModel.automata;
+    showValidateStringSheet(
+      context,
+      validate: viewModel.validarCadena,
+      subjectLabel:
+          viewModel.sourceExpression != null ? 'lenguaje' : 'autómata',
+      onSimulate: (cadena) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              StringSimulationScreen(automata: automata, cadena: cadena),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final automata = viewModel.automata;
-    final subjectLabel =
-        viewModel.sourceExpression != null ? 'lenguaje' : 'autómata';
+    final theme = Theme.of(context).textTheme;
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showValidateStringSheet(
-          context,
-          validate: viewModel.validarCadena,
-          subjectLabel: subjectLabel,
-          onSimulate: (cadena) => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => StringSimulationScreen(
-                automata: automata,
-                cadena: cadena,
-              ),
-            ),
-          ),
-        ),
-        label: const Text('Evaluar Cadena'),
-        icon: const Icon(Icons.spellcheck),
+      appBar: AppBar(
+        title: const Text('Resultado'),
+        actions: [
+          _ShareMenu(automata: automata, titulo: _titulo),
+          const SizedBox(width: 4),
+        ],
       ),
-      body: Stack(
+      bottomNavigationBar: _BottomAction(
+        child: FilledButton.icon(
+          onPressed: () => _evaluar(context),
+          icon: const Icon(Icons.play_arrow_rounded),
+          label: const Text('Evaluar Cadena'),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          const AppBackground(variant: AppBackgroundVariant.wide),
-          SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        Expanded(
-                          child: Text(
-                            'Autómata finito reducido',
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(
-                              fontSize: 26.0,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        _ShareMenu(
-                          automata: automata,
-                          titulo: viewModel.sourceExpression == null
-                              ? 'Autómata finito reducido'
-                              : 'ER: ${viewModel.sourceExpression}',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 70.0),
-                    if (viewModel.sourceExpression != null) ...[
-                      const SectionTitle('Expresión regular'),
-                      InfoCard.text(
-                        viewModel.sourceExpression!,
-                        widthFraction: 0.75,
-                      ),
-                      const SizedBox(height: 10.0),
-                    ],
-                    const SectionTitle('Diagrama'),
-                    DiagramCard(automata: automata),
-                    if (viewModel.steps.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6.0),
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white54),
-                          ),
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ConversionStepsScreen(
-                                steps: viewModel.steps,
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.timeline),
-                          label: const Text('Ver paso a paso'),
-                        ),
-                      ),
-                    const SizedBox(height: 10.0),
-                    AutomatonSummary(automata: automata),
-                    const SizedBox(height: 20.0),
-                    const SectionTitle('Tabla de transiciones'),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                      child: Card(
-                        color: Colors.transparent,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: TransitionTable(automata: automata),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 130.0),
-                  ],
+          if (viewModel.sourceExpression != null) ...[
+            Text('Expresión regular', style: theme.bodyMedium),
+            const SizedBox(height: 2),
+            SelectableText(
+              viewModel.sourceExpression!,
+              style: theme.headlineSmall?.copyWith(letterSpacing: 0.5),
+            ),
+            const SizedBox(height: 20),
+          ],
+          const SectionTitle('AFD mínimo',
+              subtitle: 'Sin estado de error. Toca el diagrama para ampliarlo.'),
+          DiagramCard(automata: automata, title: _titulo),
+          if (viewModel.steps.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ConversionStepsScreen(steps: viewModel.steps),
                 ),
               ),
+              icon: const Icon(Icons.timeline_rounded),
+              label: const Text('Ver paso a paso'),
             ),
-          ),
+          ],
+          const SizedBox(height: 28),
+          const SectionTitle('Resumen'),
+          AutomatonSummary(automata: automata),
+          const SizedBox(height: 28),
+          const SectionTitle('Tabla de transiciones',
+              subtitle: '→ estado inicial · * estado final'),
+          TransitionTable(automata: automata),
         ],
+      ),
+    );
+  }
+}
+
+/// White bar with a hairline on top that holds the screen's main action.
+class _BottomAction extends StatelessWidget {
+  const _BottomAction({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.canvas,
+        border: Border(top: BorderSide(color: AppColors.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: child,
+        ),
       ),
     );
   }
@@ -152,7 +139,7 @@ class _ShareMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<_ShareAction>(
       tooltip: 'Compartir',
-      icon: const Icon(Icons.share, color: Colors.white),
+      icon: const Icon(Icons.ios_share_rounded),
       onSelected: (action) {
         switch (action) {
           case _ShareAction.imagen:
@@ -172,7 +159,7 @@ class _ShareMenu extends StatelessWidget {
         PopupMenuItem(
           value: _ShareAction.tabla,
           child: ListTile(
-            leading: Icon(Icons.content_copy),
+            leading: Icon(Icons.content_copy_outlined),
             title: Text('Copiar tabla de transiciones'),
           ),
         ),

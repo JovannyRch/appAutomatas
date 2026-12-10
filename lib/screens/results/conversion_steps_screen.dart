@@ -4,8 +4,8 @@ import '../../models/conversion_step.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/automaton/diagram_card.dart';
 import '../../widgets/automaton/transition_table.dart';
-import '../../widgets/background/app_background.dart';
 import '../../widgets/layout/section_title.dart';
+import '../../widgets/layout/surface_card.dart';
 
 /// One tab per pipeline stage (AFN-ε → AFN → AFD → AFD mínimo → Final),
 /// each with an explanation, its diagram, legend and transition table.
@@ -21,13 +21,14 @@ class ConversionStepsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Paso a paso'),
-          backgroundColor: AppColors.navy,
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            indicatorColor: AppColors.orange,
-            labelColor: AppColors.orange,
-            unselectedLabelColor: Colors.white70,
+            labelColor: AppColors.ink,
+            unselectedLabelColor: AppColors.muted,
+            indicatorColor: AppColors.ink,
+            dividerColor: AppColors.hairline,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w600),
             tabs: [
               for (var i = 0; i < steps.length; i++)
                 Tab(text: '${i + 1}. ${steps[i].title}'),
@@ -35,16 +36,8 @@ class ConversionStepsScreen extends StatelessWidget {
           ),
         ),
         bottomNavigationBar: _StepNavigationBar(total: steps.length),
-        body: Stack(
-          children: [
-            const AppBackground(variant: AppBackgroundVariant.flat),
-            TabBarView(
-              children: [
-                for (var i = 0; i < steps.length; i++)
-                  _StepView(step: steps[i]),
-              ],
-            ),
-          ],
+        body: TabBarView(
+          children: [for (final step in steps) _StepView(step: step)],
         ),
       ),
     );
@@ -59,64 +52,45 @@ class _StepView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.only(top: 16, bottom: 32),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-          child: Card(
-            color: Colors.white.withValues(alpha: 0.08),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(14.0),
-              child: Text(
-                step.description,
-                style: const TextStyle(
-                    color: Colors.white, fontSize: 15.5, height: 1.35),
-              ),
-            ),
-          ),
+        SurfaceCard(
+          child: Text(step.description,
+              style: Theme.of(context).textTheme.bodyLarge),
         ),
-        const SizedBox(height: 14),
-        const Center(child: SectionTitle('Diagrama')),
+        const SizedBox(height: 24),
+        const SectionTitle('Diagrama'),
         DiagramCard(automata: step.automata, title: step.title),
         if (step.legend.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          const Center(child: SectionTitle('Cada estado representa')),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final entry in step.legend.entries)
-                  Chip(
-                    backgroundColor: AppColors.navy,
-                    side: const BorderSide(color: AppColors.orange),
-                    label: Text(
-                      '${entry.key} = ${entry.value}',
-                      style: const TextStyle(color: Colors.white),
+          const SizedBox(height: 24),
+          const SectionTitle('Cada estado representa',
+              subtitle: 'El conjunto de estados del AFN que agrupa.'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in step.legend.entries)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${entry.key} = ${entry.value}',
+                    style: const TextStyle(
+                      color: AppColors.accentDeep,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ],
-        const SizedBox(height: 14),
-        const Center(child: SectionTitle('Tabla de transiciones')),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-          child: Card(
-            color: Colors.transparent,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: TransitionTable(automata: step.automata),
-            ),
-          ),
-        ),
+        const SizedBox(height: 24),
+        const SectionTitle('Tabla de transiciones'),
+        TransitionTable(automata: step.automata),
       ],
     );
   }
@@ -136,34 +110,36 @@ class _StepNavigationBar extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final index = controller.index;
-        return Material(
-          color: AppColors.navy,
+        return DecoratedBox(
+          decoration: const BoxDecoration(
+            color: AppColors.canvas,
+            border: Border(top: BorderSide(color: AppColors.hairline)),
+          ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               child: Row(
                 children: [
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  OutlinedButton.icon(
                     onPressed: index > 0
                         ? () => controller.animateTo(index - 1)
                         : null,
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Icons.chevron_left_rounded),
                     label: const Text('Anterior'),
                   ),
                   Expanded(
                     child: Text(
                       'Paso ${index + 1} de $total',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70),
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),
                   FilledButton.icon(
                     onPressed: index < total - 1
                         ? () => controller.animateTo(index + 1)
                         : null,
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Icons.chevron_right_rounded),
                     label: const Text('Siguiente'),
                   ),
                 ],
