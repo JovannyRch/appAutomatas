@@ -135,28 +135,24 @@ class Expresion {
   // ()() => ().()
   // ab => a.b
   // a() => a.()
+  // a*(b) => a*.(b)
+  //
+  // Rule: insert "." between c and cNext when c ends an operand (a symbol,
+  // ")" or "*") and cNext starts one (a symbol or "(").
   static String formatExpresion(String infija, List<String> operadores) {
-    String operador = ".";
-    String res = "";
+    if (infija.isEmpty) return infija;
+    bool terminaOperando(String c) =>
+        !operadores.contains(c) || c == ")" || c == "*";
+    bool iniciaOperando(String c) => !operadores.contains(c) || c == "(";
+
+    final StringBuffer res = StringBuffer();
     for (var i = 0; i < infija.length - 1; i++) {
-      var c = infija[i];
-      var cNext = infija[i + 1];
-      if (c == "*" && !operadores.contains(cNext)) {
-        res += c + operador;
-      } else if (cNext == "(" && !operadores.contains(c)) {
-        res += c + operador;
-      } else if (cNext == "(" && !operadores.contains(c)) {
-        res += c + operador;
-      } else if (c == ")" && !operadores.contains(cNext)) {
-        res += c + operador;
-      } else if (c == ")" && cNext == "(") {
-        res += c + operador;
-      } else if (!operadores.contains(c) && !operadores.contains(cNext)) {
-        res += c + operador;
-      } else {
-        res += c;
+      res.write(infija[i]);
+      if (terminaOperando(infija[i]) && iniciaOperando(infija[i + 1])) {
+        res.write(".");
       }
     }
-    return res + infija[infija.length - 1];
+    res.write(infija[infija.length - 1]);
+    return res.toString();
   }
 }

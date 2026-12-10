@@ -141,56 +141,6 @@ class Automata {
         transitions: ts);
   }
 
-  void eliminarEstadosRepetidos() {
-    //Empezar a checar todas las transiciones
-    int i = 0;
-    while (i < states.length - 1) {
-      String qActual = states[i];
-      for (var j = i + 1; j < states.length; j++) {
-        String qComparar = states[j];
-        if (finalStates.contains(qActual) &&
-                finalStates.contains(qComparar) ||
-            !finalStates.contains(qActual) &&
-                !finalStates.contains(qComparar)) {
-          int numeroCoincidencias = 0;
-          for (String letra in alphabet) {
-            Transicion? tQActual = getTrasiciones(qActual, letra);
-            Transicion? tQComparar = getTrasiciones(qComparar, letra);
-
-            if (tQActual != null && tQComparar != null) {
-              if (tQActual.qouput.toString() == tQComparar.qouput.toString()) {
-                numeroCoincidencias++;
-              }
-            }
-          }
-
-          if (numeroCoincidencias == alphabet.length) {
-            //Si se cumple esta condición se tiene que eliminar y renombrar el estado repetido
-            states.remove(qComparar);
-            finalStates.remove(qComparar);
-            //Eliminar las transiciones de ese estado
-
-            for (var i = 0; i < transitions.length; i++) {
-              Transicion t = transitions[i];
-              if (t.qinput == qComparar) {
-                transitions.removeAt(i);
-                i--;
-              } else if (t.qouput.contains(qComparar)) {
-                int index = t.qouput.indexOf(qComparar);
-                while (index != -1) {
-                  t.qouput[index] = qActual;
-                  index = t.qouput.indexOf(qComparar);
-                }
-              }
-            }
-            i = -1;
-          }
-        }
-      }
-      i++;
-    }
-  }
-
   Transicion? getTrasiciones(String q, String letra) {
     for (Transicion t in transitions) {
       if (t.qinput == q && t.leter == letra) {
@@ -202,43 +152,34 @@ class Automata {
 
   //Clausura Epsilon
   List<String> epsilonClosure(String q, List<Transicion> ts) {
-    List<String> qs = [];
-    qs.add(q);
-    List<String> busqueda = [];
-    List<String> busquedaHistorial = [];
-    busqueda.add(q);
-    busquedaHistorial.add(q);
-
-    while (busqueda.isNotEmpty) {
-      String qBuscando = busqueda[0];
-
+    final List<String> qs = [q];
+    final List<String> pendientes = [q];
+    while (pendientes.isNotEmpty) {
+      final String qBuscando = pendientes.removeLast();
       for (Transicion t in ts) {
-        if (t.qinput == qBuscando &&
-            t.leter == "" &&
-            !qs.contains(t.qouput.toString())) {
-          if (!busquedaHistorial.contains(t.qouput.toString())) {
-            qs.addAll(t.qouput);
-            busqueda.addAll(t.qouput);
-            busquedaHistorial.add(t.qouput.toString());
+        if (t.qinput == qBuscando && t.leter == "") {
+          for (final String siguiente in t.qouput) {
+            if (!qs.contains(siguiente)) {
+              qs.add(siguiente);
+              pendientes.add(siguiente);
+            }
           }
         }
       }
-      busqueda.removeAt(0);
     }
-
     qs.sort();
     return qs;
   }
 
   static Automata thompsonToNFA(Automata thompson) {
     List<String> ep1 = [];
-    Map<String, int> mapEstados = {};
     List<String> finales = [];
     List<Transicion> ts = [];
     for (String q in thompson.states) {
       ep1 = thompson.epsilonClosure(q, thompson.transitions);
-      if (!finales.contains(thompson.finalStates[0]) &&
-          ep1.contains(thompson.finalStates[0])) {
+      // A state is final if its ε-closure reaches *any* final state (a
+      // hand-built ε-NFA may have several, not just Thompson's single one).
+      if (ep1.any(thompson.finalStates.contains)) {
         finales.add(q);
       }
       for (String letra in thompson.alphabet) {
@@ -251,10 +192,6 @@ class Automata {
             if (!ep2.contains(q2)) ep2.add(q2);
           }
         }
-        if (mapEstados[ep2.toString()] == null) {
-          mapEstados[ep2.toString()] = Automata.nextState();
-        }
-
         if (ep2.isNotEmpty) {
           ts.add(Transicion(
             qinput: q,
@@ -309,10 +246,72 @@ class Automata {
       required this.initialState,
       required this.transitions});
 
+  /// Minimizes a complete DFA (as produced by [convertirDFA]) with Moore's
+  /// partition refinement: start from {final, non-final} and split blocks
+  /// until every state in a block goes to the same blocks on every letter.
+  /// Unreachable states are dropped first by [renombrar]. The result names
+  /// its states `q0, q1, ...` in breadth-first order, `q0` being initial.
+  ///
+  /// This replaces the old `eliminarEstadosRepetidos`, which only merged
+  /// states whose outgoing transitions were literally identical and so
+  /// missed equivalent states that point at each other (e.g. two final
+  /// states looping on `a` between themselves).
   static Automata minimizar(Automata a) {
-    Automata aMinimizado = Automata.renombrar(a);
-    aMinimizado.eliminarEstadosRepetidos();
-    return aMinimizado;
+    final Automata dfa = Automata.renombrar(a);
+
+    String? destino(String q, String letra) =>
+        dfa.getTrasiciones(q, letra)?.qouput.first;
+
+    Map<String, int> bloque = {
+      for (final q in dfa.states) q: dfa.finalStates.contains(q) ? 1 : 0,
+    };
+    int numBloques = bloque.values.toSet().length;
+    while (true) {
+      final Map<String, int> firmas = {};
+      final Map<String, int> nuevoBloque = {};
+      for (final q in dfa.states) {
+        final firma = [
+          bloque[q],
+          for (final letra in dfa.alphabet)
+            destino(q, letra) == null ? -1 : bloque[destino(q, letra)],
+        ].join(',');
+        nuevoBloque[q] = firmas.putIfAbsent(firma, () => firmas.length);
+      }
+      bloque = nuevoBloque;
+      if (firmas.length == numBloques) break;
+      numBloques = firmas.length;
+    }
+
+    // One representative per block, in BFS order of the renamed DFA, so the
+    // initial state's block becomes q0.
+    final List<int> orden = [];
+    for (final q in dfa.states) {
+      if (!orden.contains(bloque[q])) orden.add(bloque[q]!);
+    }
+    String nombre(String q) => 'q${orden.indexOf(bloque[q]!)}';
+
+    final List<String> estados = [for (var i = 0; i < orden.length; i++) 'q$i'];
+    final List<String> finales = [];
+    final List<Transicion> ts = [];
+    final Set<int> vistos = {};
+    for (final q in dfa.states) {
+      if (!vistos.add(bloque[q]!)) continue;
+      if (dfa.finalStates.contains(q)) finales.add(nombre(q));
+      for (final letra in dfa.alphabet) {
+        final d = destino(q, letra);
+        if (d != null) {
+          ts.add(Transicion(qinput: nombre(q), leter: letra, qouput: [nombre(d)]));
+        }
+      }
+    }
+
+    return Automata(
+      states: estados,
+      alphabet: dfa.alphabet,
+      finalStates: finales,
+      initialState: nombre(dfa.initialState),
+      transitions: ts,
+    );
   }
 
   static Automata renombrar(Automata a) {

@@ -26,9 +26,21 @@ class AutomatonViewModel {
     Automata input, {
     required bool hasEpsilonTransitions,
   }) {
-    input.alphabet.remove('');
+    // Work on a copy: `input`'s lists belong to the builder screen, and
+    // removing the ε ('') column from them used to desync its table after
+    // navigating back.
+    final copia = Automata(
+      states: [...input.states],
+      alphabet: [
+        for (final letra in input.alphabet)
+          if (letra.isNotEmpty) letra,
+      ],
+      finalStates: [...input.finalStates],
+      initialState: input.initialState,
+      transitions: [...input.transitions],
+    );
     final nfa =
-        hasEpsilonTransitions ? Automata.thompsonToNFA(input) : input;
+        hasEpsilonTransitions ? Automata.thompsonToNFA(copia) : copia;
     final dfa = Automata.convertirDFA(nfa);
     final dfaMin = Automata.minimizar(dfa);
     final reduced = Automata.renombrarChidoLosEstados(
