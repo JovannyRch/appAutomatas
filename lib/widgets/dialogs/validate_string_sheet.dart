@@ -3,17 +3,19 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import 'confirm_dialog.dart';
 
-/// The "Evaluar Cadena" flow: prompts for a string in a bottom sheet, runs
-/// [validate] against it, and reports the result via [showAppAlert].
+/// The "Evaluar Cadena" flow: prompts for a string in a bottom sheet, then
+/// either opens the animated simulation (when [onSimulate] is given) or
+/// runs [validate] and reports the result via [showAppAlert].
 /// Extracted once from the two near-identical FAB `onPressed` blocks that
 /// used to live in `automata_results.dart` and `er_results.dart`.
 Future<void> showValidateStringSheet(
   BuildContext context, {
   required bool Function(String value) validate,
   required String subjectLabel,
+  void Function(String value)? onSimulate,
 }) async {
   final controller = TextEditingController();
-  final result = await showModalBottomSheet<String>(
+  final result = await showModalBottomSheet<(String, bool)>(
     context: context,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
@@ -43,14 +45,33 @@ Future<void> showValidateStringSheet(
                   icon: Icon(Icons.spellcheck),
                   labelText: 'Escriba la cadena',
                 ),
-                onSubmitted: (value) => Navigator.pop(context, value),
+                onSubmitted: (value) =>
+                    Navigator.pop(context, (value, onSimulate != null)),
               ),
               const SizedBox(height: 12),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.orange),
-                onPressed: () => Navigator.pop(context, controller.text),
-                child: const Text('Validar'),
-              ),
+              if (onSimulate != null) ...[
+                FilledButton.icon(
+                  style:
+                      FilledButton.styleFrom(backgroundColor: AppColors.orange),
+                  onPressed: () =>
+                      Navigator.pop(context, (controller.text, true)),
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Simular paso a paso'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () =>
+                      Navigator.pop(context, (controller.text, false)),
+                  child: const Text('Solo validar'),
+                ),
+              ] else
+                FilledButton(
+                  style:
+                      FilledButton.styleFrom(backgroundColor: AppColors.orange),
+                  onPressed: () =>
+                      Navigator.pop(context, (controller.text, false)),
+                  child: const Text('Validar'),
+                ),
             ],
           ),
         ),
@@ -59,15 +80,20 @@ Future<void> showValidateStringSheet(
   );
 
   if (result == null || !context.mounted) return;
+  final (cadena, simular) = result;
+  if (simular && onSimulate != null) {
+    onSimulate(cadena);
+    return;
+  }
 
-  final isValid = validate(result);
+  final isValid = validate(cadena);
   if (!context.mounted) return;
   await showAppAlert(
     context,
     type: isValid ? AppAlertType.success : AppAlertType.error,
     title: isValid ? 'VÁLIDO' : 'INVÁLIDO',
     message: isValid
-        ? "La cadena '$result' pertenece al $subjectLabel"
-        : "La cadena '$result' no pertenece al $subjectLabel",
+        ? "La cadena '$cadena' pertenece al $subjectLabel"
+        : "La cadena '$cadena' no pertenece al $subjectLabel",
   );
 }

@@ -9,6 +9,7 @@ import '../../widgets/dialogs/validate_string_sheet.dart';
 import '../../widgets/layout/info_card.dart';
 import '../../widgets/layout/section_title.dart';
 import 'conversion_steps_screen.dart';
+import 'string_simulation_screen.dart';
 
 /// The results screen for both the regex flow and the manual-automaton
 /// builder flow — replaces the former `er_results.dart`/`ResultsER` and
@@ -33,6 +34,15 @@ class AutomatonResultsScreen extends StatelessWidget {
           context,
           validate: viewModel.validarCadena,
           subjectLabel: subjectLabel,
+          onSimulate: (cadena) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => StringSimulationScreen(
+                automata: automata,
+                cadena: cadena,
+              ),
+            ),
+          ),
         ),
         label: const Text('Evaluar Cadena'),
         icon: const Icon(Icons.spellcheck),

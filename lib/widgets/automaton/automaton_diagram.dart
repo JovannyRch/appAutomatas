@@ -10,14 +10,25 @@ import 'diagram_layout.dart';
 /// (see [DiagramLayout.size]). Wrap it in [ZoomableAutomatonDiagram] to fit
 /// it in a box with pinch-zoom and pan.
 class AutomatonDiagram extends StatelessWidget {
-  AutomatonDiagram({super.key, required this.automata, this.highlightedState})
-      : layout = DiagramLayout.of(automata);
+  AutomatonDiagram({
+    super.key,
+    required this.automata,
+    this.highlightedState,
+    this.highlightedEdge,
+    DiagramLayout? layout,
+  }) : layout = layout ?? DiagramLayout.of(automata);
 
   final Automata automata;
+
+  /// Pass a precomputed layout when redrawing often (e.g. while animating a
+  /// simulation) to skip recomputing it on every frame.
   final DiagramLayout layout;
 
   /// A state to draw emphasized (e.g. the current state while simulating).
   final String? highlightedState;
+
+  /// An edge `(from, to)` to draw emphasized (the transition just taken).
+  final (String, String)? highlightedEdge;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +40,7 @@ class AutomatonDiagram extends StatelessWidget {
           layout: layout,
           finalStates: automata.finalStates.toSet(),
           highlightedState: highlightedState,
+          highlightedEdge: highlightedEdge,
         ),
       ),
     );
@@ -69,24 +81,38 @@ class _DiagramPainter extends CustomPainter {
     required this.layout,
     required this.finalStates,
     this.highlightedState,
+    this.highlightedEdge,
   });
 
   final DiagramLayout layout;
   final Set<String> finalStates;
   final String? highlightedState;
+  final (String, String)? highlightedEdge;
 
   static const _edgeColor = Color(0xCCFFFFFF);
   static const _fontFamily = 'Source Sans Pro';
 
   @override
   void paint(Canvas canvas, Size size) {
-    final edgePaint = Paint()
+    final baseEdgePaint = Paint()
       ..color = _edgeColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8;
-    final arrowPaint = Paint()..color = _edgeColor;
+    final baseArrowPaint = Paint()..color = _edgeColor;
 
-    for (final edge in layout.edges) {
+    final highlightPaint = Paint()
+      ..color = AppColors.orange
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5;
+    final highlightArrow = Paint()..color = AppColors.orange;
+
+    // Draw the highlighted edge last so it sits on top of the others.
+    final edges = [...layout.edges]..sort((a, b) =>
+        (_isHighlighted(a) ? 1 : 0).compareTo(_isHighlighted(b) ? 1 : 0));
+    for (final edge in edges) {
+      final highlighted = _isHighlighted(edge);
+      final edgePaint = highlighted ? highlightPaint : baseEdgePaint;
+      final arrowPaint = highlighted ? highlightArrow : baseArrowPaint;
       final path = Path()..moveTo(edge.start.dx, edge.start.dy);
       if (edge.isLoop) {
         // Two cubic halves through the apex give a rounder loop than one
@@ -107,17 +133,17 @@ class _DiagramPainter extends CustomPainter {
         canvas.drawPath(path, edgePaint);
         _arrowHead(canvas, arrowPaint, edge.end, edge.end - edge.control);
       }
-      _label(canvas, edge.label, edge.labelPosition);
+      _label(canvas, edge.label, edge.labelPosition, highlighted: highlighted);
     }
 
-    _initialArrow(canvas, edgePaint, arrowPaint);
+    _initialArrow(canvas);
 
     layout.positions.forEach((state, center) {
       _node(canvas, state, center);
     });
   }
 
-  void _initialArrow(Canvas canvas, Paint line, Paint head) {
+  void _initialArrow(Canvas canvas) {
     final c = layout.positions[layout.initialState];
     if (c == null) return;
     final tip = c - const Offset(DiagramLayout.nodeRadius, 0);
@@ -152,8 +178,15 @@ class _DiagramPainter extends CustomPainter {
     text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
   }
 
-  void _label(Canvas canvas, String label, Offset at) {
-    final text = _text(label, 14, FontWeight.w600, Colors.white);
+  bool _isHighlighted(DiagramEdge e) =>
+      highlightedEdge != null &&
+      e.from == highlightedEdge!.$1 &&
+      e.to == highlightedEdge!.$2;
+
+  void _label(Canvas canvas, String label, Offset at,
+      {bool highlighted = false}) {
+    final text = _text(label, 14, FontWeight.w600,
+        highlighted ? AppColors.navyDark : Colors.white);
     final box = Rect.fromCenter(
       center: at,
       width: text.width + 10,
@@ -161,7 +194,10 @@ class _DiagramPainter extends CustomPainter {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(box, const Radius.circular(6)),
-      Paint()..color = AppColors.navyDark.withValues(alpha: 0.85),
+      Paint()
+        ..color = highlighted
+            ? AppColors.orange
+            : AppColors.navyDark.withValues(alpha: 0.85),
     );
     text.paint(canvas, at - Offset(text.width / 2, text.height / 2));
   }
@@ -203,5 +239,6 @@ class _DiagramPainter extends CustomPainter {
   bool shouldRepaint(_DiagramPainter old) =>
       old.layout != layout ||
       old.highlightedState != highlightedState ||
+      old.highlightedEdge != highlightedEdge ||
       old.finalStates != finalStates;
 }
