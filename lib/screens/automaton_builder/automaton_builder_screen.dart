@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../calculadora/conversion_automatas.dart';
 import '../../models/automaton_view_model.dart';
+import '../../models/examples.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/background/app_background.dart';
 import '../../widgets/layout/section_title.dart';
@@ -82,6 +83,92 @@ class _AutomatonBuilderScreenState extends State<AutomatonBuilderScreen> {
       }
       alfabeto.sort();
       _rebuildTransitions();
+    });
+  }
+
+  bool get _tieneDatos =>
+      _visibleAlfabeto.isNotEmpty ||
+      estados.isNotEmpty ||
+      _ts.any((row) => row.any((t) => t.qouput.isNotEmpty));
+
+  Future<void> _elegirEjemplo() async {
+    final ejemplo = await showModalBottomSheet<EjemploAutomata>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Ejemplos',
+                  style: Theme.of(context).textTheme.titleLarge),
+            ),
+            for (final e in ejemplosAutomata)
+              ListTile(
+                title: Text(e.nombre),
+                subtitle: Text(e.descripcion),
+                onTap: () => Navigator.pop(context, e),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (ejemplo == null || !mounted) return;
+    if (_tieneDatos) {
+      final reemplazar = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('¿Reemplazar el autómata?'),
+          content: const Text(
+              'Se perderán los estados y transiciones que capturaste.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Reemplazar'),
+            ),
+          ],
+        ),
+      );
+      if (reemplazar != true || !mounted) return;
+    }
+    _cargar(ejemplo);
+  }
+
+  /// Loads [ejemplo] into the editor: alphabet, states, initial/final
+  /// states and the transition table.
+  void _cargar(EjemploAutomata ejemplo) {
+    final a = ejemplo.construir();
+    setState(() {
+      hasEpsilonTransitions = ejemplo.conEpsilon;
+      alfabeto = [
+        ...a.alphabet.where((l) => l.isNotEmpty),
+        if (ejemplo.conEpsilon) '',
+      ]..sort();
+      estados = [...a.states];
+      estadosFinales = [...a.finalStates];
+      estadoInicial = a.initialState;
+      _stateCountController.text = '${estados.length}';
+      _rebuildTransitions();
+      for (final t in a.transitions) {
+        final i = estados.indexOf(t.qinput);
+        final j = alfabeto.indexOf(t.leter);
+        if (i == -1 || j == -1) continue;
+        _ts[i][j] = Transicion(
+          qinput: t.qinput,
+          leter: t.leter,
+          qouput: [...t.qouput],
+        );
+      }
+      _errorText = null;
     });
   }
 
@@ -178,9 +265,22 @@ class _AutomatonBuilderScreenState extends State<AutomatonBuilderScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back,
+                              color: Colors.white),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                              foregroundColor: Colors.white),
+                          onPressed: _elegirEjemplo,
+                          icon: const Icon(Icons.lightbulb_outline),
+                          label: const Text('Ejemplos'),
+                        ),
+                      ],
                     ),
                     Hero(
                       tag: 'automatas',
