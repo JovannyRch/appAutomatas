@@ -40,10 +40,11 @@ class Automata {
       [a.initialState].toString()
     ];
     List<List<String>> finales = [];
+    List<String> finalesAux = [];
     if (a.finalStates.contains(a.initialState)) {
       finales.add([a.initialState]);
+      finalesAux.add([a.initialState].toString());
     }
-    List<String> finalesAux = [];
     String inicial = [a.initialState].toString();
     List<Transicion> nuevasTransiciones = [];
 
@@ -61,6 +62,7 @@ class Automata {
           if (!finalesAux.contains(qOutput.toString()) &&
               a.finalStates.contains(qOutput[j])) {
             finales.add(qOutput);
+            finalesAux.add(qOutput.toString());
             break;
           }
         }
@@ -80,7 +82,22 @@ class Automata {
         transitions: nuevasTransiciones);
   }
 
-  static Automata eliminarEstadoVacio(Automata a) {
+  /// Independent deep copy (lists and transitions are not shared).
+  Automata copia() => Automata(
+        states: [...states],
+        alphabet: [...alphabet],
+        finalStates: [...finalStates],
+        initialState: initialState,
+        transitions: [
+          for (final t in transitions)
+            Transicion(qinput: t.qinput, leter: t.leter, qouput: [...t.qouput]),
+        ],
+      );
+
+  /// Returns a copy of [original] without its dead (trap) state. Works on a
+  /// copy so the caller keeps the minimized DFA intact for the step view.
+  static Automata eliminarEstadoVacio(Automata original) {
+    final Automata a = original.copia();
     for (String q in a.states) {
       if (!a.finalStates.contains(q)) {
         int coincidencias = 0;
@@ -171,40 +188,39 @@ class Automata {
     return qs;
   }
 
+  /// ε-removal: δ'(q, a) = δ(ε-closure(q), a), and q is final when its
+  /// ε-closure contains a final state. Targets are *not* closed again (the
+  /// next step's closure covers that), which keeps the NFA small: only the
+  /// initial state and targets of symbol transitions stay reachable, and
+  /// states reachable only through ε are dropped.
   static Automata thompsonToNFA(Automata thompson) {
-    List<String> ep1 = [];
-    List<String> finales = [];
-    List<Transicion> ts = [];
-    for (String q in thompson.states) {
-      ep1 = thompson.epsilonClosure(q, thompson.transitions);
-      // A state is final if its ε-closure reaches *any* final state (a
-      // hand-built ε-NFA may have several, not just Thompson's single one).
-      if (ep1.any(thompson.finalStates.contains)) {
-        finales.add(q);
-      }
-      for (String letra in thompson.alphabet) {
-        List<String> alcanzables =
-            thompson.alcanzables(ep1, thompson.transitions, letra);
-        List<String> ep2 = [];
-        for (String q in alcanzables) {
-          List<String> epCs = thompson.epsilonClosure(q, thompson.transitions);
-          for (var q2 in epCs) {
-            if (!ep2.contains(q2)) ep2.add(q2);
-          }
-        }
-        if (ep2.isNotEmpty) {
-          ts.add(Transicion(
-            qinput: q,
-            leter: letra,
-            qouput: ep2,
-          ));
+    final List<String> finales = [];
+    final List<Transicion> ts = [];
+    final List<String> alcanzados = [thompson.initialState];
+    for (var i = 0; i < alcanzados.length; i++) {
+      final String q = alcanzados[i];
+      final List<String> cerradura =
+          thompson.epsilonClosure(q, thompson.transitions);
+      // Final if the closure reaches *any* final state (a hand-built ε-NFA
+      // may have several, not just Thompson's single one).
+      if (cerradura.any(thompson.finalStates.contains)) finales.add(q);
+      for (final String letra in thompson.alphabet) {
+        final List<String> destinos = thompson
+            .alcanzables(cerradura, thompson.transitions, letra)
+            .toSet()
+            .toList();
+        if (destinos.isEmpty) continue;
+        ts.add(Transicion(qinput: q, leter: letra, qouput: destinos));
+        for (final String d in destinos) {
+          if (!alcanzados.contains(d)) alcanzados.add(d);
         }
       }
     }
 
     return Automata(
-        states: thompson.states,
-        alphabet: thompson.alphabet,
+        // Discovery order: the initial state first, then as reached.
+        states: alcanzados,
+        alphabet: [...thompson.alphabet],
         finalStates: finales,
         initialState: thompson.initialState,
         transitions: ts);

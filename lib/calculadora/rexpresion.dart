@@ -15,6 +15,9 @@ class Expresion {
     postfija = getPostfix();
     alfabeto.sort();
 
+    // Number this expression's Thompson states from 1 (the counter is
+    // global and would otherwise keep growing across conversions).
+    Automata.contadorAutomatas = 0;
     thompson = evaluar(postfija);
 
     nfa = Automata.thompsonToNFA(thompson);

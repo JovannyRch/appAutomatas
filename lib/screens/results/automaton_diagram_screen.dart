@@ -6,9 +6,14 @@ import '../../widgets/background/app_background.dart';
 
 /// Full-screen, zoomable view of the automaton diagram.
 class AutomatonDiagramScreen extends StatefulWidget {
-  const AutomatonDiagramScreen({super.key, required this.automata});
+  const AutomatonDiagramScreen({
+    super.key,
+    required this.automata,
+    this.title = 'Diagrama',
+  });
 
   final Automata automata;
+  final String title;
 
   @override
   State<AutomatonDiagramScreen> createState() => _AutomatonDiagramScreenState();
@@ -28,7 +33,7 @@ class _AutomatonDiagramScreenState extends State<AutomatonDiagramScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Diagrama'),
+        title: Text(widget.title),
         actions: [
           IconButton(
             tooltip: 'Restablecer zoom',

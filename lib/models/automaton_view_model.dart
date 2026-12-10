@@ -1,5 +1,6 @@
 import '../calculadora/conversion_automatas.dart';
 import '../calculadora/rexpresion.dart';
+import 'conversion_step.dart';
 
 /// The infix regex operators/precedence table, hoisted out of the old
 /// `ResultsER` widget fields into one place shared by parsing and display.
@@ -18,7 +19,11 @@ const Map<String, int> regexPrecedence = {
 /// whole NFA -> DFA -> minimized pipeline as a side effect of being
 /// constructed, including `ResultsER` mutating the caller's alphabet list.
 class AutomatonViewModel {
-  AutomatonViewModel({required this.automata, this.sourceExpression});
+  AutomatonViewModel({
+    required this.automata,
+    this.sourceExpression,
+    this.steps = const [],
+  });
 
   /// Builds the view-model for a hand-built automaton (`automaton_builder`
   /// screen), optionally containing epsilon-transitions.
@@ -46,7 +51,16 @@ class AutomatonViewModel {
     final reduced = Automata.renombrarChidoLosEstados(
       Automata.eliminarEstadoVacio(dfaMin),
     );
-    return AutomatonViewModel(automata: reduced);
+    return AutomatonViewModel(
+      automata: reduced,
+      steps: buildConversionSteps(
+        input: copia,
+        nfa: hasEpsilonTransitions ? nfa : null,
+        dfa: dfa,
+        dfaMin: dfaMin,
+        result: reduced,
+      ),
+    );
   }
 
   /// Builds the view-model for a regular expression, running it through
@@ -64,11 +78,21 @@ class AutomatonViewModel {
     return AutomatonViewModel(
       automata: expresion.dfaMinSinVacio,
       sourceExpression: rawExpression,
+      steps: buildConversionSteps(
+        thompson: expresion.thompson,
+        nfa: expresion.nfa,
+        dfa: expresion.dfa,
+        dfaMin: expresion.dfaMin,
+        result: expresion.dfaMinSinVacio,
+      ),
     );
   }
 
   final Automata automata;
   final String? sourceExpression;
+
+  /// Every stage of the conversion, for the step-by-step view.
+  final List<ConversionStep> steps;
 
   bool validarCadena(String cadena) =>
       automata.validarCadena(cadena, automata);
