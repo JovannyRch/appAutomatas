@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../calculadora/conversion_automatas.dart';
 import '../../models/automaton_view_model.dart';
+import '../../widgets/automaton/automaton_diagram.dart';
 import '../../widgets/automaton/automaton_summary.dart';
 import '../../widgets/automaton/transition_table.dart';
 import '../../widgets/background/app_background.dart';
 import '../../widgets/dialogs/validate_string_sheet.dart';
 import '../../widgets/layout/info_card.dart';
 import '../../widgets/layout/section_title.dart';
+import 'automaton_diagram_screen.dart';
 
 /// The results screen for both the regex flow and the manual-automaton
 /// builder flow — replaces the former `er_results.dart`/`ResultsER` and
@@ -73,6 +76,9 @@ class AutomatonResultsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10.0),
                     ],
+                    const SectionTitle('Diagrama'),
+                    _DiagramCard(automata: automata),
+                    const SizedBox(height: 10.0),
                     AutomatonSummary(automata: automata),
                     const SizedBox(height: 20.0),
                     const SectionTitle('Tabla de transiciones'),
@@ -93,6 +99,68 @@ class AutomatonResultsScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Inline, zoomable diagram with a button to open it full screen.
+class _DiagramCard extends StatelessWidget {
+  const _DiagramCard({required this.automata});
+
+  final Automata automata;
+
+  void _openFullScreen(BuildContext context) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AutomatonDiagramScreen(automata: automata),
+        ),
+      );
+
+  // Static here (no pan/zoom) so vertical drags still scroll the page;
+  // tapping opens the zoomable full-screen view.
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
+      child: Card(
+        color: Colors.white.withValues(alpha: 0.08),
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: InkWell(
+          onTap: () => _openFullScreen(context),
+          child: SizedBox(
+            height: 260,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AutomatonDiagram(automata: automata),
+                      ),
+                    ),
+                  ),
+                ),
+                const Positioned(
+                  right: 10,
+                  bottom: 8,
+                  child: Row(
+                    children: [
+                      Icon(Icons.zoom_out_map, color: Colors.white70, size: 16),
+                      SizedBox(width: 4),
+                      Text('Toca para ampliar',
+                          style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
