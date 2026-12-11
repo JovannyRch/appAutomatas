@@ -38,38 +38,46 @@ class TransitionTable extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowColor:
-              const WidgetStatePropertyAll(AppColors.surfaceSoft),
-          headingRowHeight: 44,
-          dataRowMinHeight: 44,
-          dataRowMaxHeight: 52,
-          columnSpacing: 28,
-          horizontalMargin: 16,
-          dividerThickness: 1,
-          columns: [
-            const DataColumn(label: Text('Estado', style: _headerStyle)),
-            for (final letra in letras)
-              DataColumn(
-                label: Text(letra.isEmpty ? 'ε' : letra, style: _headerStyle),
-              ),
-          ],
-          rows: [
-            for (final q in automata.states)
-              DataRow(
-                cells: [
-                  DataCell(_StateLabel(
-                    state: q,
-                    initial: automata.initialState == q,
-                    isFinal: automata.finalStates.contains(q),
-                  )),
-                  for (final letra in letras)
-                    DataCell(Text(_destinos(q, letra), style: _cellStyle)),
-                ],
-              ),
-          ],
+      // At least as wide as the card, so a narrow table fills it; wider
+      // tables scroll sideways.
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: DataTable(
+              headingRowColor:
+                  const WidgetStatePropertyAll(AppColors.surfaceSoft),
+              headingRowHeight: 44,
+              dataRowMinHeight: 44,
+              dataRowMaxHeight: 52,
+              columnSpacing: 28,
+              horizontalMargin: 16,
+              dividerThickness: 1,
+              columns: [
+                const DataColumn(label: Text('Estado', style: _headerStyle)),
+                for (final letra in letras)
+                  DataColumn(
+                    label:
+                        Text(letra.isEmpty ? 'ε' : letra, style: _headerStyle),
+                  ),
+              ],
+              rows: [
+                for (final q in automata.states)
+                  DataRow(
+                    cells: [
+                      DataCell(_StateLabel(
+                        state: q,
+                        initial: automata.initialState == q,
+                        isFinal: automata.finalStates.contains(q),
+                      )),
+                      for (final letra in letras)
+                        DataCell(Text(_destinos(q, letra), style: _cellStyle)),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
