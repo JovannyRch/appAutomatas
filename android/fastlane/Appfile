@@ -1,0 +1,4 @@
+# Service account JSON with access to Play Console. Never commit it:
+# keep it outside the repo or under fastlane/ (ignored by .gitignore).
+json_key_file(ENV.fetch("PLAY_JSON_KEY", "fastlane/play-service-account.json"))
+package_name("com.jovasoft.automatas")

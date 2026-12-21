@@ -5,3 +5,8 @@ gradle-wrapper.jar
 /gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
+
+# fastlane
+/fastlane/*.json
+/fastlane/report.xml
+/fastlane/README.md

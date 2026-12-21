@@ -1,4 +1,4 @@
-package com.jovannyrch.automatas
+package com.jovasoft.automatas
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

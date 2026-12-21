@@ -21,6 +21,8 @@ Run from the repo root (`flutter` must be on `PATH`):
 - `flutter test` — run the test suite (`test/`).
 - `flutter analyze` — static analysis (`flutter_lints`, see `analysis_options.yaml`). Keep it at zero issues.
 - `flutter build apk` / `flutter build appbundle` / `flutter build ios` — platform builds. Release signing on Android reads `android/key.properties` (template: `android/key.properties.example`; the real file is not committed). `android/gradle.properties` needs the large Gradle heap from the Flutter template; with the old 1.5 GB setting the build died with `Java heap space`.
+- Android package is `com.jovasoft.automatas` (since 2.0.0). The 2019 listing `com.jovannyrch.automatas` was signed with a 2019 key that is not available, so 2.0.0 ships as a new Play app signed with the shared JovaSoft upload key. iOS still uses `com.jovannyrch.automatas`.
+- `cd android && fastlane internal` — builds the signed bundle and uploads it to Play's internal track as a draft; `fastlane production` promotes it (draft). Needs the Play service account JSON at `android/fastlane/play-service-account.json` or `PLAY_JSON_KEY` (ignored by git). The very first upload of a new app must be done by hand in Play Console.
 
 ## Architecture
 

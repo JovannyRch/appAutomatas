@@ -41,6 +41,7 @@ class AutomatonDiagram extends StatelessWidget {
           finalStates: automata.finalStates.toSet(),
           highlightedState: highlightedState,
           highlightedEdge: highlightedEdge,
+          fontFamily: DefaultTextStyle.of(context).style.fontFamily,
         ),
       ),
     );
@@ -84,12 +85,16 @@ class AutomatonDiagramPainter extends CustomPainter {
     required this.finalStates,
     this.highlightedState,
     this.highlightedEdge,
+    this.fontFamily,
   });
 
   final DiagramLayout layout;
   final Set<String> finalStates;
   final String? highlightedState;
   final (String, String)? highlightedEdge;
+
+  /// The app's text font, so labels match the rest of the UI.
+  final String? fontFamily;
 
   static const _edgeColor = AppColors.line;
 
@@ -224,6 +229,7 @@ class AutomatonDiagramPainter extends CustomPainter {
       text: TextSpan(
         text: s,
         style: TextStyle(
+          fontFamily: fontFamily,
           fontSize: fontSize,
           fontWeight: weight,
           color: color,
